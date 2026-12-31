@@ -1,0 +1,965 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
+import {
+  AdminProfile,
+  SiteSettings,
+  resetManagedPosts,
+  resetSiteSettings,
+  saveAdminProfile,
+  saveManagedPosts,
+  saveSiteSettings,
+  useAdminProfile,
+  useManagedPosts,
+  useSiteSettings,
+} from "@/lib/admin-store";
+
+const GALLERY_PRESETS = [
+  { label: "Collecte triée (tricycle)", src: "/images/collecte-triee-tricycle.jpeg" },
+  { label: "Centre Santé La Persévérance", src: "/images/centre-sante-perseverance.jpeg" },
+  { label: "Équipe nettoyage pro", src: "/images/hero-equipe-nettoyage.jpeg" },
+  { label: "Équipe nettoyage rue", src: "/images/equipe-rue-nettoyage.jpeg" },
+  { label: "Bon début de semaine", src: "/images/actu-bon-debut-semaine.jpeg" },
+  { label: "Ludothèque L.I.C JEUX", src: "/images/actu-ludotheque-voiture.jpeg" },
+  { label: "Badge L.I.C JEUX", src: "/images/logo-lic-badge.png" },
+  { label: "Vœux ECO VEDES", src: "/images/actu-noel-ecovedes.jpeg" },
+];
+
+const CATEGORIES: NewsCategory[] = [
+  "ECO VEDES",
+  "L.I.C JEUX",
+  "Santé La Persévérance",
+  "Sport & Loisirs",
+  "Crèche Le Ciel Bleu",
+  "Communauté",
+];
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+type AdminTab = "posts" | "settings" | "profile";
+
+export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
+  const posts = useManagedPosts();
+  const siteSettings = useSiteSettings();
+  const savedProfile = useAdminProfile();
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("posts");
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // --- Onglet Publications ---
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<NewsCategory>("ECO VEDES");
+  const [excerpt, setExcerpt] = useState("");
+  const [content, setContent] = useState("");
+  const [image, setImage] = useState(GALLERY_PRESETS[0].src);
+  const [featured, setFeatured] = useState(false);
+  const [filterCat, setFilterCat] = useState<"Tous" | NewsCategory>("Tous");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [postStatus, setPostStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // --- Onglet Infos Site ---
+  const [draftSettings, setDraftSettings] = useState<SiteSettings>(siteSettings);
+  const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
+
+  // --- Onglet Profil Admin ---
+  const [draftProfile, setDraftProfile] = useState<AdminProfile>({
+    ...savedProfile,
+    email: savedProfile.email || adminEmail,
+  });
+  const [profileStatus, setProfileStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const filteredPosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return posts.filter((p) => {
+      const catOk = filterCat === "Tous" || p.category === filterCat;
+      const queryOk =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.excerpt.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q);
+      return catOk && queryOk;
+    });
+  }, [posts, filterCat, searchQuery]);
+
+  function resetPostForm() {
+    setEditingId(null);
+    setTitle("");
+    setCategory("ECO VEDES");
+    setExcerpt("");
+    setContent("");
+    setImage(GALLERY_PRESETS[0].src);
+    setFeatured(false);
+  }
+
+  function handleImageUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    onSuccess: (dataUrl: string) => void,
+    onError: (msg: string) => void
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      onError("Format non supporté. Utilisez JPG, PNG ou WebP.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      onError("Image trop lourde pour la démo (max 2 Mo).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        onSuccess(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handlePublish(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+    if (!trimmedTitle || !trimmedContent) {
+      setPostStatus({ type: "err", text: "Le titre et le contenu sont obligatoires." });
+      return;
+    }
+
+    if (editingId) {
+      const updated = posts.map((p) =>
+        p.id === editingId
+          ? {
+              ...p,
+              title: trimmedTitle,
+              category,
+              excerpt: excerpt.trim() || trimmedContent.slice(0, 140),
+              content: trimmedContent,
+              image,
+              featured,
+            }
+          : featured
+          ? { ...p, featured: false }
+          : p
+      );
+      saveManagedPosts(updated);
+      resetPostForm();
+      setPostStatus({ type: "ok", text: "Publication mise à jour sur le site." });
+      return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const newPost: NewsPost = {
+      id: `post-${Date.now()}`,
+      title: trimmedTitle,
+      category,
+      date: today,
+      excerpt: excerpt.trim() || trimmedContent.slice(0, 140),
+      content: trimmedContent,
+      image,
+      featured,
+    };
+    const nextList = featured
+      ? [newPost, ...posts.map((p) => ({ ...p, featured: false }))]
+      : [newPost, ...posts];
+    saveManagedPosts(nextList);
+    resetPostForm();
+    setPostStatus({
+      type: "ok",
+      text: "Publication ajoutée ! Elle est immédiatement visible sur la page Actualités.",
+    });
+  }
+
+  function handleEditPost(post: NewsPost) {
+    setEditingId(post.id);
+    setTitle(post.title);
+    setCategory(post.category);
+    setExcerpt(post.excerpt);
+    setContent(post.content);
+    setImage(post.image);
+    setFeatured(Boolean(post.featured));
+    setPostStatus(null);
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  }
+
+  function handleDeletePost(id: string) {
+    saveManagedPosts(posts.filter((p) => p.id !== id));
+    if (editingId === id) resetPostForm();
+    setConfirmDeleteId(null);
+    setPostStatus({ type: "ok", text: "Publication supprimée." });
+  }
+
+  function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    saveSiteSettings(draftSettings);
+    setSettingsStatus("Paramètres de l'association enregistrés avec succès.");
+  }
+
+  function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draftProfile.fullName.trim() || !draftProfile.email.trim()) {
+      setProfileStatus({ type: "err", text: "Le nom complet et l'e-mail sont obligatoires." });
+      return;
+    }
+    saveAdminProfile({
+      ...draftProfile,
+      fullName: draftProfile.fullName.trim(),
+      role: draftProfile.role.trim(),
+      email: draftProfile.email.trim(),
+      phone: draftProfile.phone.trim(),
+      bio: draftProfile.bio.trim(),
+    });
+    setProfileStatus({ type: "ok", text: "Votre profil administrateur a été mis à jour." });
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      const csrfRes = await fetch("/api/admin/csrf", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const csrfData = (await csrfRes.json()) as { csrfToken?: string };
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: csrfData.csrfToken ? { "x-csrf-token": csrfData.csrfToken } : {},
+      });
+    } finally {
+      window.location.reload();
+    }
+  }
+
+  return (
+    <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#FAFAF7]">
+      <div className="max-w-[1200px] mx-auto space-y-6 sm:space-y-8">
+        {/* Barre supérieure Admin (responsive) */}
+        <div className="rounded-3xl bg-[#072347] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <img
+              src={savedProfile.avatar}
+              alt={savedProfile.fullName}
+              className="w-12 h-12 rounded-full object-cover ring-2 ring-[#FACC15] bg-white shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" />
+                <p className="font-display font-semibold text-base sm:text-lg text-white truncate">
+                  {savedProfile.fullName}
+                </p>
+              </div>
+              <p className="text-xs text-slate-300 truncate">
+                {savedProfile.role} • <span className="text-[#FDE047]">{adminEmail}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href="/actualites"
+              className="px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/15 transition-colors"
+            >
+              Voir Actualités →
+            </Link>
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/15 transition-colors"
+            >
+              Accueil site
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="px-4 py-2 rounded-full bg-[#FACC15] text-[#072347] text-xs font-bold hover:bg-[#FDE047] transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {loggingOut ? "Déconnexion..." : "Se déconnecter"}
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation par onglets (scrollable sur mobile) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("posts")}
+            className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "posts"
+                ? "bg-[#072347] text-[#FDE047] shadow-sm"
+                : "bg-white text-slate-600 border border-slate-200 hover:border-[#0077CC]"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            Publications ({posts.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDraftSettings(siteSettings);
+              setSettingsStatus(null);
+              setActiveTab("settings");
+            }}
+            className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "settings"
+                ? "bg-[#072347] text-[#FDE047] shadow-sm"
+                : "bg-white text-slate-600 border border-slate-200 hover:border-[#0077CC]"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            Infos &amp; Chiffres du site
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDraftProfile({ ...savedProfile, email: savedProfile.email || adminEmail });
+              setProfileStatus(null);
+              setActiveTab("profile");
+            }}
+            className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "profile"
+                ? "bg-[#072347] text-[#FDE047] shadow-sm"
+                : "bg-white text-slate-600 border border-slate-200 hover:border-[#0077CC]"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            Mon Profil Admin
+          </button>
+        </div>
+
+        {/* ====================================================
+            ONGLET 1 : GESTION DES PUBLICATIONS
+            ==================================================== */}
+        {activeTab === "posts" && (
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-7 items-start">
+            <form
+              onSubmit={handlePublish}
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-2xl font-semibold text-[#072347]">
+                  {editingId ? "Modifier la publication" : "Nouvelle publication"}
+                </h2>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetPostForm}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#072347] cursor-pointer"
+                  >
+                    Annuler la modification
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Titre de la publication *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ex. Campagne de nettoyage à Logbessou ce samedi"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Département / Catégorie *
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as NewsCategory)}
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm bg-white focus:outline-none focus:border-[#0077CC]"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Importer une affiche / photo
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) =>
+                      handleImageUpload(
+                        e,
+                        (url) => {
+                          setImage(url);
+                          setPostStatus({ type: "ok", text: "Image chargée avec succès." });
+                        },
+                        (msg) => setPostStatus({ type: "err", text: msg })
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs bg-white file:mr-3 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Ou choisir un visuel existant
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {GALLERY_PRESETS.map((preset) => (
+                    <button
+                      key={preset.src}
+                      type="button"
+                      onClick={() => setImage(preset.src)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                        image === preset.src
+                          ? "bg-[#072347] text-[#FDE047] border-[#072347]"
+                          : "bg-slate-50 text-slate-600 border-slate-200 hover:border-[#0077CC]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Résumé court (optionnel)
+                </label>
+                <input
+                  type="text"
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="1 à 2 phrases d'accroche..."
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Contenu complet *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Rédigez le texte de votre actualité, date, lieu et informations utiles..."
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[#072347] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="w-4 h-4 rounded accent-[#072347]"
+                />
+                Mettre cette publication à la une (Action phare)
+              </label>
+
+              {postStatus && (
+                <div
+                  className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+                    postStatus.type === "ok"
+                      ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                      : "bg-red-50 border-red-200 text-red-700"
+                  }`}
+                >
+                  {postStatus.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="av-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+              >
+                {editingId ? "Enregistrer les modifications" : "Publier maintenant"}
+              </button>
+            </form>
+
+            {/* Colonne droite : Aperçu + Toutes les publications */}
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="px-5 py-3 border-b border-slate-100 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Aperçu en direct
+                </div>
+                <div className="h-48 bg-slate-100 overflow-hidden">
+                  <img src={image} alt="Aperçu" className="w-full h-full object-cover" />
+                </div>
+                <div className="p-5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0077CC]">
+                    {category} {featured ? "• À la une" : ""}
+                  </span>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-[#072347]">
+                    {title || "Titre de votre future publication"}
+                  </h3>
+                  <p className="mt-2 text-xs text-slate-600 line-clamp-3">
+                    {excerpt ||
+                      content ||
+                      "Votre résumé ou texte apparaîtra ici dès que vous commencez à écrire."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-semibold text-[#072347]">
+                    Toutes les publications ({filteredPosts.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetManagedPosts();
+                      resetPostForm();
+                      setPostStatus({
+                        type: "ok",
+                        text: "Publications par défaut restaurées.",
+                      });
+                    }}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-[#072347] underline cursor-pointer"
+                  >
+                    Réinitialiser
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Rechercher une actu..."
+                    className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:outline-none focus:border-[#0077CC]"
+                  />
+                  <select
+                    value={filterCat}
+                    onChange={(e) => setFilterCat(e.target.value as "Tous" | NewsCategory)}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:border-[#0077CC]"
+                  >
+                    <option value="Tous">Tous les pôles</option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {filteredPosts.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    Aucune publication trouvée.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    {filteredPosts.map((p) => (
+                      <li
+                        key={p.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={p.image}
+                            alt={p.title}
+                            className="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-200"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-semibold text-[#072347] truncate">
+                              {p.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {p.category} • {formatDateFr(p.date)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleEditPost(p)}
+                            className="text-xs font-semibold text-[#0077CC] hover:underline cursor-pointer"
+                          >
+                            Modifier
+                          </button>
+                          {confirmDeleteId === p.id ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePost(p.id)}
+                              className="text-[11px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full cursor-pointer"
+                            >
+                              Confirmer
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(p.id)}
+                              className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                            >
+                              Supprimer
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================
+            ONGLET 2 : INFOS & CHIFFRES DE L'ASSOCIATION
+            ==================================================== */}
+        {activeTab === "settings" && (
+          <form
+            onSubmit={handleSaveSettings}
+            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm max-w-3xl space-y-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-[#072347]">
+                  Informations &amp; Chiffres clés AC-VEDES
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Modifiez les coordonnées officielles, le Code Marchand et les chiffres terrain ECO VEDES (synchronisés avec Supabase en v2).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetSiteSettings();
+                  setSettingsStatus("Valeurs officielles par défaut restaurées.");
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-[#072347] underline cursor-pointer"
+              >
+                Réinitialiser
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Président exécutif / Responsable
+                </label>
+                <input
+                  type="text"
+                  value={draftSettings.presidentName}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, presidentName: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Téléphones Direction / L.I.C
+                </label>
+                <input
+                  type="text"
+                  value={draftSettings.phonePresident}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, phonePresident: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  WhatsApp ECO VEDES
+                </label>
+                <input
+                  type="text"
+                  value={draftSettings.phoneEco}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, phoneEco: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  E-mail officiel
+                </label>
+                <input
+                  type="email"
+                  value={draftSettings.email}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, email: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Code Marchand Mobile Money
+                </label>
+                <input
+                  type="text"
+                  value={draftSettings.merchantCode}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, merchantCode: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Slogan officiel
+                </label>
+                <input
+                  type="text"
+                  value={draftSettings.slogan}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, slogan: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#16A34A] mb-3">
+                Chiffres clés ECO VEDES
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Ménages accompagnés
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.householdsTotal}
+                    onChange={(e) =>
+                      setDraftSettings({ ...draftSettings, householdsTotal: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Ménages contributeurs
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.householdsPaying}
+                    onChange={(e) =>
+                      setDraftSettings({ ...draftSettings, householdsPaying: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Agents volontaires rémunérés
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.agentsCount}
+                    onChange={(e) =>
+                      setDraftSettings({ ...draftSettings, agentsCount: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {settingsStatus && (
+              <div className="rounded-xl bg-[#DCFCE7] border border-[#16A34A]/30 px-4 py-3 text-xs font-medium text-[#15803D]">
+                {settingsStatus}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+            >
+              Enregistrer les informations
+            </button>
+          </form>
+        )}
+
+        {/* ====================================================
+            ONGLET 3 : MON PROFIL ADMINISTRATEUR
+            ==================================================== */}
+        {activeTab === "profile" && (
+          <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-7 items-start">
+            <form
+              onSubmit={handleSaveProfile}
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5"
+            >
+              <h2 className="font-display text-2xl font-semibold text-[#072347]">
+                Modifier mon profil administrateur
+              </h2>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-slate-100">
+                <img
+                  src={draftProfile.avatar}
+                  alt={draftProfile.fullName}
+                  className="w-18 h-18 rounded-full object-cover ring-2 ring-[#FACC15] bg-slate-50 shrink-0"
+                />
+                <div className="flex-1">
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Photo de profil (JPG, PNG, WebP — max 2 Mo)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) =>
+                      handleImageUpload(
+                        e,
+                        (url) => {
+                          setDraftProfile({ ...draftProfile, avatar: url });
+                          setProfileStatus({ type: "ok", text: "Photo de profil mise à jour." });
+                        },
+                        (msg) => setProfileStatus({ type: "err", text: msg })
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white file:mr-3 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Nom complet *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={draftProfile.fullName}
+                    onChange={(e) =>
+                      setDraftProfile({ ...draftProfile, fullName: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Fonction / Rôle
+                  </label>
+                  <input
+                    type="text"
+                    value={draftProfile.role}
+                    onChange={(e) =>
+                      setDraftProfile({ ...draftProfile, role: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Adresse e-mail *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={draftProfile.email}
+                    onChange={(e) =>
+                      setDraftProfile({ ...draftProfile, email: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                    Téléphone
+                  </label>
+                  <input
+                    type="tel"
+                    value={draftProfile.phone}
+                    onChange={(e) =>
+                      setDraftProfile({ ...draftProfile, phone: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#072347] mb-1.5">
+                  Bio / Note interne
+                </label>
+                <textarea
+                  rows={3}
+                  value={draftProfile.bio}
+                  onChange={(e) =>
+                    setDraftProfile({ ...draftProfile, bio: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+              </div>
+
+              {profileStatus && (
+                <div
+                  className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+                    profileStatus.type === "ok"
+                      ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                      : "bg-red-50 border-red-200 text-red-700"
+                  }`}
+                >
+                  {profileStatus.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+              >
+                Enregistrer mon profil
+              </button>
+            </form>
+
+            {/* Carte sécurité & mot de passe */}
+            <div className="bg-[#072347] text-white rounded-3xl p-6 sm:p-7 space-y-4">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE047]">
+                Sécurité du compte
+              </span>
+              <h3 className="font-display text-xl font-semibold">
+                Mot de passe &amp; Session active
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Identifiant de connexion serveur : <strong className="text-white">{adminEmail}</strong>.
+                Votre session est protégée par un cookie signé <code className="text-[#FDE047]">HttpOnly</code> valable 8 heures.
+              </p>
+              <div className="rounded-2xl bg-white/8 border border-white/15 p-4 text-xs text-slate-200 space-y-1.5">
+                <p className="font-semibold text-[#FDE047]">
+                  Changer le mot de passe (Version 1 sans BD)
+                </p>
+                <p className="leading-relaxed">
+                  Tant que la base de données Supabase n'est pas encore branchée, le mot de passe administrateur se modifie instantanément dans les variables d'environnement Vercel (<code className="text-white">ADMIN_PASSWORD</code>). Dès l'activation de Supabase en v2, le changement direct de mot de passe et le multi-comptes équipe seront disponibles ici.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="w-full py-3 rounded-full bg-white/12 border border-white/25 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+              >
+                Fermer ma session administrateur
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

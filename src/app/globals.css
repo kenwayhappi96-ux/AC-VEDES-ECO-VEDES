@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+:root {
+  /* Palette AC-VEDES & ECO VEDES inspirée de l'architecture visuelle AuditFlow */
+  --av-navy: #072347;
+  --av-navy-2: #0b3569;
+  --av-blue: #0077cc;
+  --av-yellow: #facc15;
+  --av-yellow-deep: #eab308;
+  --av-yellow-pale: #fef9c3;
+  --av-green: #16a34a;
+  --av-green-deep: #15803d;
+  --av-green-pale: #dcfce7;
+
+  /* Neutres éditoriaux */
+  --av-bg: #fafaf7;
+  --av-gray: #f2f4f7;
+  --av-white: #ffffff;
+  --av-ink: #072347;
+  --av-ink-2: #475569;
+  --av-ink-3: #64748b;
+  --av-border: #e2e8f0;
+
+  --av-font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --av-font-body: var(--font-inter), "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --av-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --av-shadow-sm: 0 2px 8px rgba(7, 35, 71, 0.05);
+  --av-shadow: 0 12px 32px -8px rgba(7, 35, 71, 0.12);
+  --av-shadow-lg: 0 30px 60px -15px rgba(7, 35, 71, 0.24);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--av-bg);
+  color: var(--av-ink);
+  font-family: var(--av-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.font-display {
+  font-family: var(--av-font-display);
+}
+
+/* Grille architecturale fine sur les héros sombres */
+.av-hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 20%, transparent 78%);
+}
+
+/* Eyebrow centré avec filets latéraux (signature AuditFlow) */
+.av-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.av-eyebrow::before,
+.av-eyebrow::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+/* Reflet lumineux au survol du bouton principal */
+.av-btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(135deg, #fde047 0%, #facc15 55%, #eab308 100%);
+  color: #072347;
+  box-shadow: 0 10px 28px -8px rgba(234, 179, 8, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.35s var(--av-ease), box-shadow 0.35s var(--av-ease);
+}
+
+.av-btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.75s var(--av-ease);
+}
+
+.av-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -10px rgba(234, 179, 8, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.av-btn-primary:hover::before {
+  transform: translateX(120%);
+}
+
+/* Numéro filigrane sur les cartes pôles */
+.av-outline-num {
+  font-family: var(--av-font-display);
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(7, 35, 71, 0.16);
+}
+
+@keyframes av-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  80%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.av-ping-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: av-ping 2s var(--av-ease) infinite;
+}
+
+/* Animations d'apparition au scroll (slide + fade fluide) */
+.av-reveal {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition:
+    opacity 0.72s var(--av-ease),
+    transform 0.72s var(--av-ease);
+  will-change: opacity, transform;
+}
+
+.av-reveal[data-dir="left"] {
+  transform: translate3d(-32px, 0, 0);
+}
+
+.av-reveal[data-dir="right"] {
+  transform: translate3d(32px, 0, 0);
+}
+
+.av-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
