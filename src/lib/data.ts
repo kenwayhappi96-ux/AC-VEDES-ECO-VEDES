@@ -60,12 +60,26 @@ export const VALUES = [
 
 export const PARTNERS = {
   financial: [
-    { name: "CIELO", role: "Partenaire financier" },
-    { name: "AFAM", role: "Partenaire financier" },
-    { name: "MEU", role: "Partenaire financier" },
-    { name: "EEC", role: "Partenaire financier" },
+    {
+      name: "CIELO",
+      role: "Coopération internationale pour les équilibres locaux",
+    },
+    {
+      name: "AFAM",
+      role: "Association Franco-Africaine de la Moseil",
+    },
+    {
+      name: "MEU",
+      role: "Mission des Églises Unies",
+    },
+    {
+      name: "EEC",
+      role: "Église Évangélique du Cameroun",
+    },
   ],
   community: [
+    "Mairie de Bangangté (Mr Eric Aimée NIAT)",
+    "Mairies",
     "Écoles",
     "Paroisses",
     "Entreprises",
@@ -116,17 +130,17 @@ export const POLES: PoleItem[] = [
     tag: "Éducation & Jeunesse",
     title: "Ludothèque itinérante Cameroun (L.I.C)",
     subtitle: "Jouer, Apprendre, Grandir !",
-    location: "Écoles, paroisses, familles & entreprises",
+    location: "Écoles, paroisses, mairies, familles & entreprises",
     description:
-      "Nous allons vers les enfants là où ils vivent et apprennent : écoles, paroisses, familles et comités d'entreprise. Nous leur donnons à jouer et à lire, nous animons des anniversaires et des fêtes de Noël, et nous organisons des jeux et des festivals de rue dans les quartiers. Des milliers d'enfants et de parents en ont déjà profité.",
+      "Nous allons vers les enfants là où ils vivent et apprennent : écoles, paroisses, familles, comités d'entreprise et mairies. Nous animons des anniversaires, des fêtes de Noël avec les moniteurs du culte d'enfants de l'Église Évangélique du Cameroun, et des festivals de rue touchant 5 000 à 6 000+ enfants et parents. Merci en particulier à la Mairie de Bangangté et son maire, Mr Eric Aimée NIAT, pour leur confiance.",
     logo: "/images/logo-lic-jeux.png",
     accent: "lic",
     href: "/a-propos#pole-lic",
     phone: `${ORG.phoneLic1} / ${ORG.phoneLic2}`,
     highlights: [
-      "Écoles, paroisses, familles et comités d'entreprise",
-      "Jeux, lecture, anniversaires et fêtes de Noël",
-      "Festivals de rue dans les quartiers",
+      "5 000 à 6 000+ enfants et parents touchés",
+      "Fêtes de Noël avec les moniteurs EEC & festivals de rue",
+      "Partenariat mairies (Mairie de Bangangté — Mr Eric Aimée NIAT)",
     ],
   },
   {
@@ -345,6 +359,18 @@ export interface NewsPost {
 
 export const INITIAL_NEWS: NewsPost[] = [
   {
+    id: "message-fin-annee-2026-voeux-2027",
+    title: "Message de fin d'année 2026 : Merci à tous, et Bonne Année 2027 !",
+    category: "Communauté",
+    date: "2026-12-31",
+    excerpt:
+      "Toute la famille AC-VEDES, ECO VEDES et L.I.C remercie ses partenaires (CIELO, AFAM, MEU, EEC), la Mairie de Bangangté, les 500 ménages et toutes les familles pour cette belle année 2026.",
+    content:
+      "Chers partenaires, chers clients, chers bienfaiteurs, chers amis,\n\nAlors que cette année 2026 s'achève, toute la famille AC-VEDES, avec ses départements ECO VEDES et Ludothèque itinérante Cameroun (L.I.C), vous dit merci du fond du cœur.\n\n• L.I.C : dans les écoles, paroisses (avec les moniteurs du culte d'enfants de l'EEC), familles, entreprises, festivals de rue et mairies — merci en particulier à la Mairie de Bangangté et son maire, Mr Eric Aimée NIAT — plus de 5 000 à 6 000 enfants et parents ont profité de nos jeux et livres.\n• ECO VEDES : 500 ménages accompagnés à Douala (350 contributeurs) grâce à nos 6 agents volontaires rémunérés chaque jour.\n• Nos grands chantiers 2027 : équiper les 10 pièces du centre de santé La Persévérance de Ma'a Jérusalem (Mbam-et-Kim), sécuriser et éclairer le centre sportif de Logbessou Sodikombo, embellir la crèche-garderie et réaliser un forage d'eau pour le quartier.\n\nUn merci tout particulier à nos partenaires financiers : CIELO (Coopération internationale pour les équilibres locaux), AFAM (Association Franco-Africaine de la Moseil), MEU (Mission des Églises Unies) et EEC (Église Évangélique du Cameroun).\n\nBonne et heureuse année 2027 !\n\nMr NGASSAM TEGNA Ludovic Raymond — Président exécutif et chef des projets, AC-VEDES.",
+    image: "/images/actu-noel-tous-poles.jpeg",
+    featured: true,
+  },
+  {
     id: "collecte-triee-douala",
     title: "ECO VEDES : 500 ménages accompagnés pour la collecte triée à Douala",
     category: "ECO VEDES",
@@ -354,7 +380,6 @@ export const INITIAL_NEWS: NewsPost[] = [
     content:
       "Avec ECO VEDES — Vers un Environnement Durable Et Sain, notre département hygiène, salubrité et assainissement accompagne déjà 500 ménages à Douala, dont 350 participent financièrement. Une équipe de 6 agents volontaires rémunérés assure le service chaque jour avec un tri en 5 flux : Plastique, Organique, Papier, Métal et Déchets ultimes.",
     image: "/images/collecte-triee-tricycle.jpeg",
-    featured: true,
   },
   {
     id: "centre-sante-perseverance-olembe",

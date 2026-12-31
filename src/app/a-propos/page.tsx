@@ -204,18 +204,18 @@ export default function AProposPage() {
               Merci à ceux qui rendent nos actions possibles.
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Nous remercions tout particulièrement nos partenaires financiers <strong>CIELO</strong>,{" "}
-              <strong>AFAM</strong>, <strong>MEU</strong> et <strong>EEC</strong>. Merci aussi aux écoles, aux paroisses, aux entreprises, aux familles et aux bienfaiteurs qui nous soutiennent depuis {ORG.foundedYear}.
+              Un merci tout particulier à nos partenaires financiers qui rendent notre travail possible :{" "}
+              <strong>CIELO</strong>, <strong>AFAM</strong>, <strong>MEU</strong> et <strong>EEC</strong>. Merci aussi aux écoles, aux paroisses, aux mairies (en particulier la <strong>Mairie de Bangangté</strong> et son maire <strong>Mr Eric Aimée NIAT</strong>), aux entreprises, aux familles et aux bienfaiteurs qui nous soutiennent depuis {ORG.foundedYear}.
             </p>
 
-            <div className="mt-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {PARTNERS.financial.map((partner) => (
                 <div
                   key={partner.name}
-                  className="rounded-2xl bg-[#FAFAF7] border border-slate-200 p-5 text-center"
+                  className="rounded-2xl bg-[#FAFAF7] border border-slate-200 p-5"
                 >
                   <p className="font-display text-xl font-bold text-[#072347]">{partner.name}</p>
-                  <p className="text-[11px] text-slate-500 mt-1">{partner.role}</p>
+                  <p className="text-xs text-slate-600 mt-1 leading-snug">{partner.role}</p>
                 </div>
               ))}
             </div>

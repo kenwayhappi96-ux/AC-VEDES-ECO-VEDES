@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { INITIAL_NEWS, NewsPost, ORG } from "./data";
 
-const POSTS_KEY = "acvedes_managed_posts_v2";
+const POSTS_KEY = "acvedes_managed_posts_v3";
 const SETTINGS_KEY = "acvedes_site_settings_v1";
 const PROFILE_KEY = "acvedes_admin_profile_v1";
 
