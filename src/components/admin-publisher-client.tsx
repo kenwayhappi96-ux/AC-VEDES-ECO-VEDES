@@ -7,6 +7,8 @@ import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
 
 const GALLERY_PRESETS = [
   { label: "Collecte triée (tricycle)", src: "/images/collecte-triee-tricycle.jpeg" },
+  { label: "Crèche Le Ciel Bleu (bâtiment)", src: "/images/creche-batiment-equipe.jpeg" },
+  { label: "Crèche Inscriptions 2026–2027", src: "/images/creche-affiche-officielle.jpeg" },
   { label: "Centre Santé La Persévérance", src: "/images/centre-sante-perseverance.jpeg" },
   { label: "Équipe nettoyage pro", src: "/images/hero-equipe-nettoyage.jpeg" },
   { label: "Équipe nettoyage rue", src: "/images/equipe-rue-nettoyage.jpeg" },

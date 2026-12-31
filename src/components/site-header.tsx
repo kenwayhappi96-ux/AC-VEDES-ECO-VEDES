@@ -17,6 +17,7 @@ export function SiteHeader() {
     { href: "/", label: t.navHome },
     { href: "/a-propos", label: t.navAbout },
     { href: "/services", label: t.navServices },
+    { href: "/creche", label: t.navCreche },
     { href: "/actualites", label: t.navNews },
     { href: "/soutenir", label: t.navSupport },
     { href: "/contact", label: t.navContact },

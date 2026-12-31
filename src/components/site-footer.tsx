@@ -133,6 +133,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/creche" className="hover:text-[#FDE047] transition-colors">
+                Crèche-Garderie Le Ciel Bleu
+              </Link>
+            </li>
+            <li>
               <Link href="/a-propos#pole-sante" className="hover:text-[#FDE047] transition-colors">
                 Santé — Centres La Persévérance
               </Link>
@@ -140,11 +145,6 @@ export function SiteFooter() {
             <li>
               <Link href="/a-propos#pole-sport" className="hover:text-[#FDE047] transition-colors">
                 Centre sportif &amp; loisirs (Douala 5e)
-              </Link>
-            </li>
-            <li>
-              <Link href="/a-propos#pole-creche" className="hover:text-[#FDE047] transition-colors">
-                Crèche Le Ciel Bleu &amp; Forage
               </Link>
             </li>
           </ul>

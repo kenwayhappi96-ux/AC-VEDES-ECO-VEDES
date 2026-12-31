@@ -180,11 +180,19 @@ export default function AProposPage() {
                       Contact direct : <strong className="text-[#072347]">{pole.phone}</strong>
                     </span>
                     <Link
-                      href={pole.slug === "eco-vedes" ? "/services" : "/contact"}
+                      href={
+                        pole.slug === "eco-vedes"
+                          ? "/services"
+                          : pole.slug === "ciel-bleu"
+                          ? "/creche"
+                          : "/contact"
+                      }
                       className="font-semibold text-[#0077CC] hover:underline"
                     >
                       {pole.slug === "eco-vedes"
                         ? "Voir les services ECO VEDES →"
+                        : pole.slug === "ciel-bleu"
+                        ? "Voir les tarifs & inscriptions Crèche →"
                         : "Soutenir ou contacter ce département →"}
                     </Link>
                   </div>
