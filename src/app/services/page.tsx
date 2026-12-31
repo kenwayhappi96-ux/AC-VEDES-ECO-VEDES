@@ -22,7 +22,7 @@ export default function ServicesPage() {
       />
 
       {/* Grille des 6 services */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#FAFAF7]">
+      <section className="py-20 sm:py-24 px-5 sm:px-8 av-section-eco">
         <div className="max-w-[1200px] mx-auto">
           <header className="max-w-2xl mx-auto text-center mb-14">
             <span className="av-eyebrow text-[#16A34A]">Nos prestations</span>
@@ -95,7 +95,7 @@ export default function ServicesPage() {
       </section>
 
       {/* Collecte triée en 5 flux */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#F2F4F7]">
+      <section className="py-20 sm:py-24 px-5 sm:px-8 av-section-sun">
         <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 items-center">
           <div>
             <span className="av-eyebrow text-[#0077CC]">Collecte triée</span>

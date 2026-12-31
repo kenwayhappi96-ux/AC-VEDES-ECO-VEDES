@@ -48,7 +48,7 @@ export default function AProposPage() {
       />
 
       {/* Qui sommes-nous + Fiche officielle */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#FAFAF7]">
+      <section className="py-20 sm:py-24 px-5 sm:px-8 av-section-sun">
         <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
             <span className="av-eyebrow text-[#0077CC]">Qui sommes-nous ?</span>
@@ -64,14 +64,33 @@ export default function AProposPage() {
             </p>
 
             <div className="grid grid-cols-2 gap-4 pt-3">
-              {IMPACT_STATS.map((stat) => (
-                <div key={stat.value} className="rounded-2xl bg-white border border-slate-200 p-4">
-                  <p className="font-display text-xl sm:text-2xl font-bold text-[#072347]">
-                    {stat.value}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1">{stat.label}</p>
-                </div>
-              ))}
+              {IMPACT_STATS.map((stat, idx) => {
+                const statStyle =
+                  idx === 0
+                    ? "bg-[#EFF6FF] border-[#0077CC]/30 text-[#005999]"
+                    : idx === 1
+                    ? "bg-[#F0FDF4] border-[#16A34A]/30 text-[#15803D]"
+                    : idx === 2
+                    ? "bg-[#FEFCE8] border-[#EAB308]/40 text-[#92400E]"
+                    : "bg-[#072347] border-[#072347] text-[#FDE047]";
+                return (
+                  <div
+                    key={stat.value}
+                    className={`rounded-2xl border p-4 shadow-xs ${statStyle}`}
+                  >
+                    <p className="font-display text-xl sm:text-2xl font-bold">
+                      {stat.value}
+                    </p>
+                    <p
+                      className={`text-xs mt-1 ${
+                        idx === 3 ? "text-slate-200" : "text-slate-600"
+                      }`}
+                    >
+                      {stat.label}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -86,7 +105,7 @@ export default function AProposPage() {
       </section>
 
       {/* Nos 5 départements et nos actions */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#F2F4F7]">
+      <section className="relative py-20 sm:py-24 px-5 sm:px-8 av-section-sky">
         <div className="max-w-[1200px] mx-auto">
           <header className="max-w-2xl mx-auto text-center mb-14">
             <span className="av-eyebrow text-[#16A34A]">Nos départements et nos actions</span>
@@ -96,11 +115,22 @@ export default function AProposPage() {
           </header>
 
           <div className="space-y-8">
-            {POLES.map((pole, idx) => (
+            {POLES.map((pole, idx) => {
+              const borderAccent =
+                pole.accent === "eco"
+                  ? "border-l-[#16A34A] from-[#F0FDF4]/70"
+                  : pole.accent === "lic"
+                  ? "border-l-[#EAB308] from-[#FEFCE8]/80"
+                  : pole.accent === "sante"
+                  ? "border-l-[#DC2626] from-[#FEF2F2]/60"
+                  : pole.accent === "sport"
+                  ? "border-l-[#0077CC] from-[#EFF6FF]/80"
+                  : "border-l-[#0284C7] from-[#E0F2FE]/70";
+              return (
               <ScrollReveal key={pole.slug} delay={(idx % 2) * 80}>
                 <article
                   id={anchorIdForPole(pole.slug)}
-                  className="bg-white rounded-3xl border border-slate-200 p-7 sm:p-10 shadow-sm grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center scroll-mt-28"
+                  className={`bg-gradient-to-r ${borderAccent} via-white to-white rounded-3xl border border-slate-200 border-l-4 p-7 sm:p-10 shadow-[0_14px_34px_-14px_rgba(7,35,71,0.14)] grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center scroll-mt-28`}
                 >
                 <div
                   className={
@@ -161,17 +191,19 @@ export default function AProposPage() {
                 </div>
               </article>
               </ScrollReveal>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Nos valeurs */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#FAFAF7]">
+      {/* Nos valeurs (section habillée Bleu Nuit & Jaune AC-VEDES) */}
+      <section className="relative py-20 sm:py-24 px-5 sm:px-8 bg-gradient-to-br from-[#072347] via-[#0B3569] to-[#0E4A7D] text-white overflow-hidden isolate">
+        <div className="av-hero-grid absolute inset-0 -z-10 opacity-70" aria-hidden="true" />
         <div className="max-w-[1200px] mx-auto">
           <header className="max-w-2xl mx-auto text-center mb-14">
-            <span className="av-eyebrow text-[#0077CC]">Nos valeurs</span>
-            <h2 className="mt-4 font-display text-3xl sm:text-4xl font-semibold text-[#072347]">
+            <span className="av-eyebrow text-[#FACC15]">Nos valeurs</span>
+            <h2 className="mt-4 font-display text-3xl sm:text-4xl font-semibold text-white">
               Les principes qui guident chacune de nos actions.
             </h2>
           </header>
@@ -180,13 +212,13 @@ export default function AProposPage() {
             {VALUES.map((val) => (
               <article
                 key={val.num}
-                className="bg-white rounded-3xl border border-slate-200 p-7 shadow-xs flex flex-col"
+                className="bg-white/[0.08] backdrop-blur-xs rounded-3xl border border-white/15 hover:border-[#FACC15]/50 transition-colors p-7 flex flex-col"
               >
-                <span className="av-outline-num text-3xl font-medium">{val.num}</span>
-                <h3 className="mt-4 font-display text-lg font-semibold text-[#072347] leading-snug">
+                <span className="font-display text-3xl font-bold text-[#FACC15]">{val.num}</span>
+                <h3 className="mt-4 font-display text-lg font-semibold text-white leading-snug">
                   {val.title}
                 </h3>
-                <p className="mt-2.5 text-sm text-slate-600 leading-relaxed flex-1">
+                <p className="mt-2.5 text-sm text-slate-200/85 leading-relaxed flex-1">
                   {val.description}
                 </p>
               </article>
@@ -196,7 +228,7 @@ export default function AProposPage() {
       </section>
 
       {/* Nos partenaires & Direction */}
-      <section className="py-20 sm:py-24 px-5 sm:px-8 bg-white border-t border-slate-200/80">
+      <section className="py-20 sm:py-24 px-5 sm:px-8 av-section-eco border-t border-slate-200/80">
         <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 items-start">
           <div>
             <span className="av-eyebrow text-[#16A34A]">Nos partenaires</span>

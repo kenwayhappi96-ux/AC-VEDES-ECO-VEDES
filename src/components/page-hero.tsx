@@ -54,6 +54,7 @@ export function PageHero({
           {subtitle}
         </p>
       </div>
+      <div className="av-tri-bar absolute bottom-0 left-0 right-0 h-1.5" aria-hidden="true" />
     </section>
   );
 }

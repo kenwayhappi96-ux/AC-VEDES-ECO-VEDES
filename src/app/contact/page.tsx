@@ -26,7 +26,7 @@ export default async function ContactPage({
         breadcrumb="Contact"
       />
 
-      <section className="py-20 px-5 sm:px-8 bg-[#FAFAF7]">
+      <section className="py-20 px-5 sm:px-8 av-section-sky">
         <div className="max-w-[1150px] mx-auto grid grid-cols-1 lg:grid-cols-[1.25fr_0.9fr] gap-8 items-start">
           <ContactFormClient defaultService={params.service} />
 

@@ -32,7 +32,7 @@ export function NewsFeedClient({ initialPosts }: { initialPosts: NewsPost[] }) {
   );
 
   return (
-    <section className="py-16 sm:py-20 px-5 sm:px-8 bg-[#FAFAF7]">
+    <section className="py-16 sm:py-20 px-5 sm:px-8 av-section-sky">
       <div className="max-w-[1200px] mx-auto">
         {/* Barre filtres */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-10">

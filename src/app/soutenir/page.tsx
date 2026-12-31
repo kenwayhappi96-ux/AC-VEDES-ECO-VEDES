@@ -25,7 +25,7 @@ export default function SoutenirPage() {
         breadcrumb="Soutenir"
       />
 
-      <section className="py-20 px-5 sm:px-8 bg-[#FAFAF7]">
+      <section className="py-20 px-5 sm:px-8 av-section-sun">
         <div className="max-w-[1100px] mx-auto grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8 items-start">
           {/* Carte Code Marchand */}
           <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-md">

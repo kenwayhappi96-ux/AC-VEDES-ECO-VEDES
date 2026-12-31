@@ -165,3 +165,35 @@ body {
     transition: none;
   }
 }
+
+/* Fonds habillés aux couleurs officielles AC-VEDES (Bleu, Jaune, Vert) */
+.av-section-sky {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(0, 119, 204, 0.11), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(22, 163, 74, 0.11), transparent 42%),
+    radial-gradient(circle at 75% 15%, rgba(250, 204, 21, 0.14), transparent 36%),
+    linear-gradient(180deg, #eff6ff 0%, #f8fafc 52%, #f0fdf4 100%);
+}
+
+.av-section-sun {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(250, 204, 21, 0.18), transparent 40%),
+    radial-gradient(circle at 10% 80%, rgba(0, 119, 204, 0.1), transparent 42%),
+    linear-gradient(180deg, #fefce8 0%, #fafaf7 55%, #eff6ff 100%);
+}
+
+.av-section-eco {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(22, 163, 74, 0.13), transparent 44%),
+    radial-gradient(circle at 85% 75%, rgba(0, 119, 204, 0.11), transparent 44%),
+    linear-gradient(180deg, #f0fdf4 0%, #f8fafc 55%, #eff6ff 100%);
+}
+
+.av-tri-bar {
+  background: linear-gradient(90deg, #0077cc 0%, #facc15 50%, #16a34a 100%);
+}
+
+.av-dots-pattern {
+  background-image: radial-gradient(rgba(7, 35, 71, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}

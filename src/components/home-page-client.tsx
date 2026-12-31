@@ -320,21 +320,37 @@ export function HomePageClient({
                 : pole.accent === "sport"
                 ? "from-[#0077CC] to-[#072347]"
                 : "from-[#0284C7] to-[#38BDF8]";
-            const tagColor =
+            const cardTint =
               pole.accent === "eco"
-                ? "text-[#15803D]"
+                ? "from-[#DCFCE7]/85 via-white to-white border-[#16A34A]/25"
                 : pole.accent === "lic"
-                ? "text-[#B45309]"
+                ? "from-[#FEF9C3]/90 via-white to-white border-[#EAB308]/35"
                 : pole.accent === "sante"
-                ? "text-[#B91C1C]"
+                ? "from-[#FEE2E2]/65 via-white to-[#F0FDF4]/50 border-[#DC2626]/20"
                 : pole.accent === "sport"
-                ? "text-[#0077CC]"
-                : "text-[#0369A1]";
+                ? "from-[#DBEAFE]/80 via-white to-white border-[#0077CC]/25"
+                : "from-[#E0F2FE]/85 via-white to-white border-[#0284C7]/25";
+            const badgeClass =
+              pole.accent === "eco"
+                ? "bg-[#DCFCE7] text-[#15803D] border-[#16A34A]/25"
+                : pole.accent === "lic"
+                ? "bg-[#FEF9C3] text-[#92400E] border-[#EAB308]/35"
+                : pole.accent === "sante"
+                ? "bg-[#FEE2E2] text-[#B91C1C] border-[#DC2626]/25"
+                : pole.accent === "sport"
+                ? "bg-[#DBEAFE] text-[#005999] border-[#0077CC]/25"
+                : "bg-[#E0F2FE] text-[#0369A1] border-[#0284C7]/25";
 
             return (
               <ScrollReveal key={pole.slug} delay={(idx % 3) * 90} className="h-full">
-                <article className="group relative h-full bg-white rounded-3xl border border-slate-200/90 p-7 sm:p-8 shadow-[0_30px_60px_-18px_rgba(7,35,71,0.22)] hover:-translate-y-2 hover:shadow-[0_40px_75px_-20px_rgba(7,35,71,0.3)] transition-all duration-500 overflow-hidden flex flex-col">
-                  <div className="flex items-start justify-between gap-3 mb-6">
+                <article
+                  className={`group relative h-full bg-gradient-to-b ${cardTint} rounded-3xl border p-7 sm:p-8 shadow-[0_30px_60px_-18px_rgba(7,35,71,0.22)] hover:-translate-y-2 hover:shadow-[0_40px_75px_-20px_rgba(7,35,71,0.3)] transition-all duration-500 overflow-hidden flex flex-col`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r ${barClass}`}
+                  />
+                  <div className="flex items-start justify-between gap-3 mb-5 pt-1">
                     <div
                       className={
                         pole.image && !pole.logo
@@ -358,7 +374,9 @@ export function HomePageClient({
                     </span>
                   </div>
 
-                  <span className={`text-[11px] font-bold uppercase tracking-[0.16em] ${tagColor}`}>
+                  <span
+                    className={`self-start px-3 py-1 rounded-full border text-[10.5px] font-bold uppercase tracking-[0.14em] ${badgeClass}`}
+                  >
                     {isEn && en ? en.tag : pole.tag}
                   </span>
                   <h2 className="mt-2 font-display text-2xl font-semibold text-[#072347] leading-tight">
@@ -456,8 +474,9 @@ export function HomePageClient({
       </section>
 
       {/* 3. NOS ENGAGEMENTS / VISIONS */}
-      <section className="py-24 sm:py-32 px-5 sm:px-8 bg-[#FAFAF7]">
-        <div className="max-w-[1200px] mx-auto">
+      <section className="relative py-24 sm:py-32 px-5 sm:px-8 av-section-sky overflow-hidden">
+        <div className="av-dots-pattern absolute inset-0 opacity-60 pointer-events-none" aria-hidden="true" />
+        <div className="relative z-10 max-w-[1200px] mx-auto">
           <ScrollReveal>
             <header className="max-w-2xl mx-auto text-center mb-14 sm:mb-16">
               <span className="av-eyebrow text-[#16A34A]">
@@ -503,13 +522,29 @@ export function HomePageClient({
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-7">
               {VISIONS.map((vision, idx) => {
                 const enV = VISION_EN[idx];
+                const cardTop =
+                  idx === 0
+                    ? "border-t-4 border-t-[#16A34A]"
+                    : idx === 1
+                    ? "border-t-4 border-t-[#0077CC]"
+                    : "border-t-4 border-t-[#EAB308]";
+                const iconBg =
+                  idx === 0
+                    ? "from-[#DCFCE7] to-white text-[#15803D] ring-[#16A34A]/15"
+                    : idx === 1
+                    ? "from-[#DBEAFE] to-white text-[#0077CC] ring-[#0077CC]/15"
+                    : "from-[#FEF9C3] to-white text-[#B45309] ring-[#EAB308]/20";
                 return (
                   <ScrollReveal key={vision.num} delay={idx * 100} className="h-full">
-                    <article className="relative h-full bg-white/92 backdrop-blur-xs rounded-3xl border border-slate-200 p-8 sm:p-9 text-center shadow-[0_12px_32px_-10px_rgba(7,35,71,0.1)] hover:-translate-y-2 hover:border-[#16A34A]/50 transition-all duration-400">
-                      <span className="absolute top-5 right-6 font-display text-sm font-semibold text-[#16A34A]/65">
+                    <article
+                      className={`relative h-full bg-white/95 backdrop-blur-xs rounded-3xl border border-slate-200/90 ${cardTop} p-8 sm:p-9 text-center shadow-[0_14px_34px_-10px_rgba(7,35,71,0.12)] hover:-translate-y-2 transition-all duration-400`}
+                    >
+                      <span className="absolute top-5 right-6 font-display text-sm font-bold text-[#072347]/40">
                         {vision.num}
                       </span>
-                      <div className="w-18 h-18 mx-auto mb-6 rounded-full bg-gradient-to-br from-white to-[#DCFCE7] text-[#15803D] ring-8 ring-[#16A34A]/8 flex items-center justify-center shadow-sm">
+                      <div
+                        className={`w-18 h-18 mx-auto mb-6 rounded-full bg-gradient-to-br ${iconBg} ring-8 flex items-center justify-center shadow-sm`}
+                      >
                         <VisionIcon kind={vision.icon} />
                       </div>
                       <h3 className="font-display text-xl font-semibold text-[#072347]">
@@ -611,7 +646,7 @@ export function HomePageClient({
 
       {/* 5. NOS ACTIONS & PUBLICATIONS PHARES */}
       {featuredPost && (
-        <section className="py-24 sm:py-32 px-5 sm:px-8 bg-[#FAFAF7]">
+        <section className="relative py-24 sm:py-32 px-5 sm:px-8 av-section-sun">
           <div className="max-w-[1200px] mx-auto">
             <ScrollReveal>
               <header className="max-w-2xl mx-auto text-center mb-14 sm:mb-16">

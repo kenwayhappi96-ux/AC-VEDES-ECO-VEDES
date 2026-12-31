@@ -48,6 +48,7 @@ export function SiteHeader() {
           : "bg-[#072347]/92 border-white/10"
       } backdrop-blur-md`}
     >
+      <div className="av-tri-bar h-[2.5px] w-full" aria-hidden="true" />
       <div className="max-w-[1360px] mx-auto px-3.5 sm:px-8 h-18 sm:h-20 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link
