@@ -12,6 +12,7 @@ export const ORG = {
   city: "Douala — Logbessou Sodikombo (Douala 5e), Cameroun",
   email: "acvedes@gmail.com",
   website: "www.acvedes.org",
+  facebookUrl: "https://www.facebook.com/ACVEDES",
   phoneEco: "+237 693 05 91 53",
   phoneEcoDisplay: "693 05 91 53",
   whatsappRaw: "237698899680",

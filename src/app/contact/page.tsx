@@ -66,6 +66,17 @@ export default async function ContactPage({
                     {ORG.email}
                   </a>
                 </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">Page Facebook officielle</p>
+                  <a
+                    href={ORG.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#FDE047] hover:underline mt-0.5 inline-flex items-center gap-1.5"
+                  >
+                    facebook.com/ACVEDES →
+                  </a>
+                </div>
                 <div className="pt-3 border-t border-white/10">
                   <p className="text-[11px] uppercase tracking-wider text-slate-400">
                     Code Marchand Mobile Money

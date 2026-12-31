@@ -191,14 +191,25 @@ export function SiteFooter() {
                 Code Marchand : <strong className="text-[#FDE047]">{ORG.merchantCode}</strong> ({ORG.merchantName})
               </span>
             </li>
-            <li>
+            <li className="flex flex-wrap items-center gap-4 pt-1">
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#FDE047] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDE047] hover:underline"
               >
                 {t.writeWhatsapp}
+              </a>
+              <a
+                href={ORG.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 hover:text-[#FDE047] transition-colors"
+              >
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                </svg>
+                Facebook AC-VEDES
               </a>
             </li>
           </ul>

@@ -115,6 +115,7 @@ const ORGANIZATION_JSON_LD = {
   foundingDate: ORG.foundedYear,
   email: ORG.email,
   telephone: ORG.whatsappDisplay,
+  sameAs: [ORG.facebookUrl],
   address: {
     "@type": "PostalAddress",
     streetAddress: "Logbessou Sodikombo, Douala 5e",
