@@ -1,0 +1,120 @@
+import { ORG } from "./data";
+
+export interface GreetingConfig {
+  enabled: boolean;
+  badgeFr: string;
+  badgeEn: string;
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  signatureName: string;
+  signatureRoleFr: string;
+  signatureRoleEn: string;
+}
+
+export interface CrecheFormula {
+  id: string;
+  badge: string;
+  title: string;
+  points: string[];
+}
+
+export interface CrechePhoto {
+  src: string;
+  caption: string;
+}
+
+export interface CrecheConfig {
+  statusBadge: string;
+  hours: string;
+  capacity: string;
+  registrationFee: string;
+  monthlyFee: string;
+  annualFee: string;
+  paymentInfo: string;
+  location: string;
+  phones: string;
+  formulas: CrecheFormula[];
+  gallery: CrechePhoto[];
+}
+
+export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
+  enabled: true,
+  badgeFr: "Message officiel · Vœux 2027",
+  badgeEn: "Official Message · 2027 Greetings",
+  titleFr: "Merci, et bonne année 2027 !",
+  titleEn: "Thank you, and Happy New Year 2027!",
+  bodyFr:
+    "Chers membres de l'équipe AC-VEDES, ECO VEDES et Ludothèque itinérante Cameroun, chers partenaires et amis,\n\nAu moment où 2026 se termine, je tiens à vous dire merci, du fond du cœur.\n\nMerci à nos agents d'ECO VEDES, qui font un travail difficile et discret dans les quartiers de Douala. Grâce à vous, des centaines de familles vivent dans un cadre plus propre et plus sain.\n\nMerci aux animateurs et aux volontaires de la Ludothèque itinérante, qui ont fait sourire des milliers d'enfants dans les écoles, les paroisses, les familles et les rues de nos quartiers.\n\nMerci à tous les volontaires et à tous ceux qui, dans l'ombre, portent nos projets : le centre de santé La Persévérance, le centre multisports, la crèche et le forage.\n\nVotre engagement, votre patience et votre bonne humeur sont la vraie force d'AC-VEDES. En 2027, nous continuerons à avancer ensemble, avec encore plus d'unité, de rigueur et de cœur.\n\nJe vous souhaite à chacun, ainsi qu'à vos familles, une année de santé, de paix, de joie et de réussite. Bonne et heureuse année 2027 !",
+  bodyEn:
+    "Dear members of the AC-VEDES, ECO VEDES and Itinerant Playlibrary Cameroon teams, dear partners and friends,\n\nAs 2026 comes to an end, I want to say thank you from the bottom of my heart.\n\nThank you to our ECO VEDES agents, who do difficult and quiet work in the neighborhoods of Douala. Thanks to you, hundreds of families live in a cleaner and healthier environment.\n\nThank you to the facilitators and volunteers of the Itinerant Playlibrary, who have brought smiles to thousands of children in schools, parishes, families and the streets of our neighborhoods.\n\nThank you to all the volunteers, and to everyone who, behind the scenes, carries our projects: the La Persévérance health center, the multisports center, the daycare center and the borehole.\n\nYour commitment, your patience and your good humor are the true strength of AC-VEDES. In 2027, we will keep moving forward together, with even more unity, rigor and heart.\n\nI wish each of you, and your families, a year of health, peace, joy and success. Happy New Year 2027!",
+  signatureName: ORG.presidentName,
+  signatureRoleFr: "Président exécutif et chef des projets, AC-VEDES",
+  signatureRoleEn: "Executive President and Head of Projects, AC-VEDES",
+};
+
+export const DEFAULT_CRECHE_CONFIG: CrecheConfig = {
+  statusBadge: "Inscriptions 2026–2027 ouvertes · Places disponibles",
+  hours: "7h30 – 17h30 (Lundi – Vendredi)",
+  capacity: "20 enfants",
+  registrationFee: "15 000 FCFA",
+  monthlyFee: "20 000 FCFA / mois",
+  annualFee: "200 000 FCFA / an (payable en 3 tranches)",
+  paymentInfo: `Orange Money accepté · Code Marchand AC-VEDES : ${ORG.merchantCode}`,
+  location: "Logbessou après Carrefour Bangou / Gendarmerie Sodikombo — Centre Sportif AC-VEDES, Douala 5e",
+  phones: `${ORG.phoneLic1} / ${ORG.phoneLic2}`,
+  formulas: [
+    {
+      id: "creche",
+      badge: "3 mois – 3 ans",
+      title: "Crèche — École des tout-petits",
+      points: [
+        "Accueil quotidien de 7h30 à 17h30 (Lundi – Vendredi)",
+        "Activités d'éveil : motricité, chansons, histoires douces, dessin",
+        "Repas sains et équilibrés + temps de sieste encadré",
+        "Suivi pédagogique personnalisé et bienveillant",
+      ],
+    },
+    {
+      id: "garderie",
+      badge: "2 – 6 ans · Soir & Vacances",
+      title: "Garderie périscolaire & vacances",
+      points: [
+        "Accueil après l'école jusqu'en fin de journée",
+        "Ouvert pendant les vacances scolaires",
+        "Jeux éducatifs, dessin, sport léger et goûter inclus",
+        "Espace clos, propre et sécurisé pour rassurer les parents",
+      ],
+    },
+    {
+      id: "halte",
+      badge: "Quelques heures · Dépannage",
+      title: "Halte-garderie flexible",
+      points: [
+        "Garde ponctuelle pour quelques heures sans stress",
+        "Idéal pour courses, rendez-vous professionnels ou imprévus",
+        "Encadrement par la même équipe qualifiée AC-VEDES",
+        "Accueil flexible du lundi au samedi selon vos besoins",
+      ],
+    },
+  ],
+  gallery: [
+    {
+      src: "/images/creche-batiment-equipe.jpeg",
+      caption: "Nouveau visage de la Crèche-Garderie Le Ciel Bleu & salle d'éveil à Logbessou",
+    },
+    {
+      src: "/images/creche-cadre-tarifs.jpeg",
+      caption: "Cadre sécurisé, espace de jeux éducatifs et dortoir adapté aux tout-petits",
+    },
+    {
+      src: "/images/creche-3-formules.jpeg",
+      caption: "Nos 3 formules d'accueil : Crèche, Garderie et Halte-garderie",
+    },
+    {
+      src: "/images/creche-affiche-officielle.jpeg",
+      caption: "Inscriptions 2026–2027 ouvertes — 15 ans au service de l'enfance",
+    },
+  ],
+};

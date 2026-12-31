@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
 import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
+import type { CrecheConfig, GreetingConfig } from "@/lib/extras-types";
+import { AdminExtrasTab } from "./admin-extras-tab";
 
 const GALLERY_PRESETS = [
   { label: "Collecte triée (tricycle)", src: "/images/collecte-triee-tricycle.jpeg" },
@@ -29,7 +31,7 @@ const CATEGORIES: NewsCategory[] = [
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-type AdminTab = "posts" | "settings" | "profile";
+type AdminTab = "posts" | "extras" | "settings" | "profile";
 
 function readCsrfCookie(): string | null {
   if (typeof document === "undefined") return null;
@@ -77,12 +79,16 @@ export function AdminPublisherClient({
   initialPosts,
   initialSettings,
   initialProfile,
+  initialGreeting,
+  initialCreche,
   dbConnected,
 }: {
   adminEmail: string;
   initialPosts: NewsPost[];
   initialSettings: SiteSettings;
   initialProfile: AdminProfile;
+  initialGreeting: GreetingConfig;
+  initialCreche: CrecheConfig;
   dbConnected: boolean;
 }) {
   const [posts, setPosts] = useState<NewsPost[]>(initialPosts);
@@ -485,6 +491,21 @@ export function AdminPublisherClient({
 
           <button
             type="button"
+            onClick={() => setActiveTab("extras")}
+            className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "extras"
+                ? "bg-[#072347] text-[#FDE047] shadow-sm"
+                : "bg-white text-slate-600 border border-slate-200 hover:border-[#0077CC]"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7l3-7z" />
+            </svg>
+            Crèche &amp; Vœux 2027
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setDraftSettings(savedSettings);
               setSettingsStatus(null);
@@ -869,6 +890,17 @@ export function AdminPublisherClient({
               </div>
             </div>
           </div>
+        )}
+
+        {/* ONGLET 1B : CRÈCHE & VŒUX 2027 */}
+        {activeTab === "extras" && (
+          <AdminExtrasTab
+            initialGreeting={initialGreeting}
+            initialCreche={initialCreche}
+            adminFetch={adminFetch}
+            onUploadImage={handleImageUpload}
+            uploadingImg={uploadingImg}
+          />
         )}
 
         {/* ONGLET 2 : INFOS & CHIFFRES DU SITE */}

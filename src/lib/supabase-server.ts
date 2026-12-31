@@ -1,5 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { INITIAL_NEWS, NewsCategory, NewsPost, ORG } from "./data";
+import {
+  CrecheConfig,
+  DEFAULT_CRECHE_CONFIG,
+  DEFAULT_GREETING_CONFIG,
+  GreetingConfig,
+} from "./extras-types";
 
 export interface SiteSettings {
   presidentName: string;
@@ -165,6 +171,50 @@ export async function deleteSupabaseMediaByUrl(
   const objectPath = decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
   if (!objectPath || !objectPath.startsWith("uploads/")) return;
   await sb.storage.from("media").remove([objectPath]);
+}
+
+export async function fetchCrecheAndGreeting(): Promise<{
+  greeting: GreetingConfig;
+  creche: CrecheConfig;
+}> {
+  const sb = getSupabasePublic();
+  if (!sb) {
+    return {
+      greeting: DEFAULT_GREETING_CONFIG,
+      creche: DEFAULT_CRECHE_CONFIG,
+    };
+  }
+  try {
+    const { data, error } = await sb
+      .from("site_settings")
+      .select("greeting_config, creche_config")
+      .eq("id", "main")
+      .maybeSingle();
+
+    if (error || !data) {
+      return {
+        greeting: DEFAULT_GREETING_CONFIG,
+        creche: DEFAULT_CRECHE_CONFIG,
+      };
+    }
+
+    const greeting =
+      data.greeting_config && typeof data.greeting_config === "object"
+        ? { ...DEFAULT_GREETING_CONFIG, ...(data.greeting_config as Partial<GreetingConfig>) }
+        : DEFAULT_GREETING_CONFIG;
+
+    const creche =
+      data.creche_config && typeof data.creche_config === "object"
+        ? { ...DEFAULT_CRECHE_CONFIG, ...(data.creche_config as Partial<CrecheConfig>) }
+        : DEFAULT_CRECHE_CONFIG;
+
+    return { greeting, creche };
+  } catch {
+    return {
+      greeting: DEFAULT_GREETING_CONFIG,
+      creche: DEFAULT_CRECHE_CONFIG,
+    };
+  }
 }
 
 export async function fetchAdminProfile(): Promise<AdminProfile> {

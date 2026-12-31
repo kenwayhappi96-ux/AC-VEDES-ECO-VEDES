@@ -5,6 +5,7 @@ import { AdminLoginClient } from "@/components/admin-login-client";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   fetchAdminProfile,
+  fetchCrecheAndGreeting,
   fetchPublicPosts,
   fetchSiteSettings,
   isSupabaseConfigured,
@@ -34,10 +35,11 @@ export default async function AdminPage() {
     );
   }
 
-  const [posts, settings, profile] = await Promise.all([
+  const [posts, settings, profile, extras] = await Promise.all([
     fetchPublicPosts(),
     fetchSiteSettings(),
     fetchAdminProfile(),
+    fetchCrecheAndGreeting(),
   ]);
 
   return (
@@ -53,6 +55,8 @@ export default async function AdminPage() {
         initialPosts={posts}
         initialSettings={settings}
         initialProfile={profile}
+        initialGreeting={extras.greeting}
+        initialCreche={extras.creche}
         dbConnected={isSupabaseConfigured()}
       />
     </div>
