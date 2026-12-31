@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, validateCsrfRequest } from "@/lib/admin-auth";
-import { getSupabaseAdmin, mapPostRow } from "@/lib/supabase-server";
+import {
+  deleteSupabaseMediaByUrl,
+  getSupabaseAdmin,
+  mapPostRow,
+} from "@/lib/supabase-server";
 import type { NewsCategory } from "@/lib/data";
 
 const ALLOWED_CATEGORIES = new Set<NewsCategory>([
@@ -69,6 +73,12 @@ export async function PATCH(
     return NextResponse.json({ error: "URL d'image non autorisée." }, { status: 400, headers: noStore });
   }
 
+  const { data: existing } = await sb
+    .from("posts")
+    .select("image_url")
+    .eq("id", id)
+    .maybeSingle();
+
   if (featured) {
     await sb.from("posts").update({ featured: false }).neq("id", id);
   }
@@ -90,6 +100,11 @@ export async function PATCH(
 
   if (error || !data) {
     return NextResponse.json({ error: "Impossible de modifier la publication." }, { status: 500, headers: noStore });
+  }
+
+  // Delete old uploaded image from Supabase Storage if it was replaced
+  if (existing?.image_url && existing.image_url !== image) {
+    await deleteSupabaseMediaByUrl(sb, existing.image_url);
   }
 
   return NextResponse.json({ post: mapPostRow(data) }, { headers: noStore });
@@ -118,9 +133,19 @@ export async function DELETE(
     return NextResponse.json({ error: "Identifiant invalide." }, { status: 400, headers: noStore });
   }
 
+  const { data: existing } = await sb
+    .from("posts")
+    .select("image_url")
+    .eq("id", id)
+    .maybeSingle();
+
   const { error } = await sb.from("posts").delete().eq("id", id);
   if (error) {
     return NextResponse.json({ error: "Impossible de supprimer la publication." }, { status: 500, headers: noStore });
+  }
+
+  if (existing?.image_url) {
+    await deleteSupabaseMediaByUrl(sb, existing.image_url);
   }
 
   return NextResponse.json({ ok: true }, { headers: noStore });

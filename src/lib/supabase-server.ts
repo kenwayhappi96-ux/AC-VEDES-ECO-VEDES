@@ -148,6 +148,23 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   }
 }
 
+/**
+ * Deletes an uploaded image from the Supabase 'media' bucket if the URL belongs to it.
+ * Keeps the 1 GB free storage tier clean when an admin replaces or deletes an image.
+ */
+export async function deleteSupabaseMediaByUrl(
+  sb: SupabaseClient,
+  url: string | null | undefined
+): Promise<void> {
+  if (!url) return;
+  const marker = "/storage/v1/object/public/media/";
+  const idx = url.indexOf(marker);
+  if (idx === -1) return;
+  const objectPath = decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
+  if (!objectPath || !objectPath.startsWith("uploads/")) return;
+  await sb.storage.from("media").remove([objectPath]);
+}
+
 export async function fetchAdminProfile(): Promise<AdminProfile> {
   const sb = getSupabaseAdmin();
   if (!sb) return DEFAULT_ADMIN_PROFILE;

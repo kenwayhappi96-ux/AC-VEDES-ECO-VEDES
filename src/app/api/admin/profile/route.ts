@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, validateCsrfRequest } from "@/lib/admin-auth";
 import {
+  deleteSupabaseMediaByUrl,
   fetchAdminProfile,
   getSupabaseAdmin,
 } from "@/lib/supabase-server";
@@ -57,6 +58,12 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Données de profil invalides." }, { status: 400, headers: noStore });
   }
 
+  const { data: existing } = await sb
+    .from("admin_profile")
+    .select("avatar_url")
+    .eq("id", "main")
+    .maybeSingle();
+
   const { error } = await sb.from("admin_profile").upsert(
     {
       id: "main",
@@ -73,6 +80,10 @@ export async function PUT(req: Request) {
 
   if (error) {
     return NextResponse.json({ error: "Impossible d'enregistrer le profil." }, { status: 500, headers: noStore });
+  }
+
+  if (existing?.avatar_url && existing.avatar_url !== avatar) {
+    await deleteSupabaseMediaByUrl(sb, existing.avatar_url);
   }
 
   const profile = await fetchAdminProfile();

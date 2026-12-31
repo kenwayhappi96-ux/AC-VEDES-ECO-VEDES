@@ -151,8 +151,8 @@ export const POLES: PoleItem[] = [
     subtitle: "Olembé (Cité de Guérison) & Ma'a Jérusalem",
     location: "Olembé (Yaoundé) & Ma'a Jérusalem (Mbam-et-Kim)",
     description:
-      "Le Centre de Santé La Persévérance d'Olembé (« CSR — Cité de la Guérison : Votre santé, notre priorité ! ») offre des soins de qualité, des examens fiables et des médicaments pour toute la famille. En parallèle, les 10 pièces du centre de santé La Persévérance de Ma'a Jérusalem (Mbam-et-Kim) sont construites : nous cherchons maintenant à l'équiper pour rapprocher les soins des villages.",
-    logo: "/images/logo-csr-sante.png",
+      "Le Centre de Santé La Persévérance d'Olembé (« CSP — Cité de la Guérison : Votre santé, notre priorité ! ») offre des soins de qualité, des examens fiables et des médicaments pour toute la famille. En parallèle, les 10 pièces du centre de santé La Persévérance de Ma'a Jérusalem (Mbam-et-Kim) sont construites : nous cherchons maintenant à l'équiper pour rapprocher les soins des villages.",
+    logo: "/images/logo-csp-sante.png",
     image: "/images/centre-sante-perseverance.jpeg",
     accent: "sante",
     href: "/a-propos#pole-sante",
