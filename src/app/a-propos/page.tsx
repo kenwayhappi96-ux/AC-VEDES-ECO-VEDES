@@ -105,17 +105,18 @@ export default function AProposPage() {
                 <div
                   className={
                     pole.image
-                      ? "rounded-2xl border border-slate-200/80 flex items-center justify-center h-56 overflow-hidden"
-                      : "flex items-center justify-center h-52 p-2"
+                      ? "rounded-2xl border border-slate-200/80 flex items-center justify-center h-52 sm:h-56 overflow-hidden"
+                      : "flex items-center justify-center h-44 sm:h-48 overflow-hidden p-2"
                   }
                 >
                   <img
                     src={pole.image ?? pole.logo}
                     alt={pole.title}
+                    loading="lazy"
                     className={
                       pole.image
                         ? "w-full h-full object-cover"
-                        : "max-h-full max-w-full object-contain"
+                        : "h-36 sm:h-44 w-auto max-w-full object-contain"
                     }
                   />
                 </div>

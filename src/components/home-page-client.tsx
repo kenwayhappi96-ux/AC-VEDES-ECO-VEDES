@@ -325,17 +325,18 @@ export function HomePageClient() {
                     <div
                       className={
                         pole.image && !pole.logo
-                          ? "h-18 w-32 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
-                          : "h-18 max-w-[175px] flex items-center justify-start"
+                          ? "h-16 w-28 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs shrink-0"
+                          : "h-16 max-w-[165px] flex items-center justify-start overflow-hidden"
                       }
                     >
                       <img
                         src={pole.logo ?? pole.image}
                         alt={pole.title}
+                        loading="lazy"
                         className={
                           pole.image && !pole.logo
                             ? "h-full w-full object-cover"
-                            : "max-h-full max-w-full object-contain"
+                            : "h-14 w-auto max-w-full object-contain"
                         }
                       />
                     </div>
