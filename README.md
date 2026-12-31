@@ -39,12 +39,21 @@ Plateforme web officielle de l'association **AC-VEDES** (*Association Camerounai
 
 ## 2. Ce qui reste à faire (Versions 2 & 3)
 
-### Version 2 — Base de données Supabase & Back-office complet
-- [ ] **Connecter Supabase (PostgreSQL)** pour stocker durablement les actualités, les chiffres clés, les paramètres du site et les messages de contact.
-- [ ] **Supabase Storage** pour héberger les photos et affiches uploadées depuis l'espace Admin (au lieu des aperçus locaux).
-- [ ] **Supabase Auth** : gestion multi-comptes équipe (Admin / Rédacteur), changement de mot de passe directement dans « Mon Profil Admin », réinitialisation par e-mail et révocation de sessions.
-- [ ] **Bilinguisme complet en BD** : champs `title_fr` / `title_en` et `content_fr` / `content_en` pour les actualités et traduction complète des pages intérieures (`/a-propos`, `/services`, `/soutenir`, `/contact`).
-- [ ] **Domaine officiel & Google Search Console** : brancher `https://www.acvedes.org` et soumettre `/sitemap.xml` à Google.
+### Version 2 — Base de données Supabase & Mise en production officielle (FAIT)
+- [x] **Domaine officiel `https://www.acvedes.org`** relié sur Vercel (HTTPS + redirections 308).
+- [x] **Base de données Supabase (PostgreSQL)** connectée (`posts`, `site_settings`, `admin_profile` + RLS + cron `keep-alive` anti-veille tous les 4 jours).
+- [x] **Supabase Storage (`media`)** pour les affiches et photos uploadées depuis `/admin`, avec **suppression automatique de l'ancienne image** lors d'une modification ou suppression.
+- [x] **Contrôle de l'ordre d'affichage sur l'accueil (`#1` à `#4`)** dans `/admin` par inversion de position sans suppression (`display_order`).
+- [x] **Nettoyage production** : lien `Administration` retiré du footer, `localStorage` démo supprimé, logos PNG compressés (~27× plus légers), habillage visuel aux couleurs AC-VEDES, lien Facebook officiel (`facebook.com/ACVEDES`).
+- [x] **Google Search Console** validé (`acvedes.org`) + `sitemap.xml` soumis et accepté (9 pages découvertes).
+
+### À faire la semaine prochaine avec l'association
+- [ ] **Créer la fiche Google Maps (Google Business Profile)** pour renforcer le référencement local à Douala :
+  1. Ouvrir [google.com/business](https://www.google.com/business/) connecté avec `acvedes@gmail.com`.
+  2. Créer la fiche **« AC-VEDES & ECO VEDES »** (catégorie : *Association ou organisation* / *Service d'assainissement*, adresse : *Logbessou Sodikombo, Douala*, téléphone : `+237 6 98 89 96 80`, site web : `https://www.acvedes.org`).
+  3. Valider la fiche par SMS ou courte vidéo sur place — dès que Google valide, la grande fiche officielle + l'itinéraire Google Maps + le lien du site apparaîtront directement dans les résultats Google !
+- [ ] **Configurer les adresses e-mail pro `@acvedes.org`** (`contact@acvedes.org`, `ecovedes@acvedes.org`, `direction@acvedes.org`) via Zoho Mail Forever Free ou Namecheap Email Forwarding.
+- [ ] **Optionnel (v2.1)** : Supabase Auth multi-comptes équipe + traduction bilingue FR/EN des articles stockés en BD.
 
 ### Version 3 — Application ECO VEDES (Gestion des ordures en PWA)
 - [ ] **Espace Ménages** : inscription à la pré-collecte par quartier, calendrier de passage, paiement mensuel Mobile Money et reçus numériques.
