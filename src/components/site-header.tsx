@@ -170,11 +170,11 @@ export function SiteHeader() {
       {/* Menu Mobile */}
       {open && (
         <div
-          className="lg:hidden fixed inset-0 top-20 z-40 bg-[#04142b]/70 backdrop-blur-xs"
+          className="lg:hidden fixed inset-0 top-18 sm:top-20 z-40 bg-[#04142b]/70 backdrop-blur-xs"
           onClick={() => setOpen(false)}
         >
           <nav
-            className="ml-auto w-[300px] max-w-[86vw] h-[calc(100vh-5rem)] bg-[#072347] border-l border-[#FACC15]/20 p-6 flex flex-col justify-between overflow-y-auto shadow-2xl"
+            className="ml-auto w-[300px] max-w-[86vw] h-[calc(100dvh-4.5rem)] sm:h-[calc(100dvh-5rem)] bg-[#072347] border-l border-[#FACC15]/20 p-6 flex flex-col justify-between overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
             aria-label="Navigation mobile"
           >
@@ -204,7 +204,7 @@ export function SiteHeader() {
                 <p className="mt-1 font-semibold text-white">
                   Code Marchand : {ORG.merchantCode}
                 </p>
-                <p className="text-slate-300">{ORG.phoneEcoDisplay} · {ORG.merchantName}</p>
+                <p className="text-slate-300">{ORG.whatsappDisplay} · {ORG.merchantName}</p>
               </div>
               <a
                 href={waHref}
