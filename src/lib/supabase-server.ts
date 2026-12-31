@@ -85,6 +85,7 @@ interface PostRow {
   content: string;
   image_url: string;
   featured: boolean;
+  display_order?: number;
 }
 
 export function mapPostRow(row: PostRow): NewsPost {
@@ -106,7 +107,8 @@ export async function fetchPublicPosts(): Promise<NewsPost[]> {
   try {
     const { data, error } = await sb
       .from("posts")
-      .select("id, title, category, published_date, excerpt, content, image_url, featured")
+      .select("id, title, category, published_date, excerpt, content, image_url, featured, display_order")
+      .order("display_order", { ascending: true })
       .order("featured", { ascending: false })
       .order("published_date", { ascending: false })
       .order("created_at", { ascending: false });

@@ -23,11 +23,13 @@ create table if not exists public.posts (
   content text not null,
   image_url text not null,
   featured boolean not null default false,
+  display_order integer not null default 100,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_posts_date on public.posts (published_date desc, created_at desc);
+create index if not exists idx_posts_display_order on public.posts (display_order asc);
 create index if not exists idx_posts_category on public.posts (category);
 
 alter table public.posts enable row level security;

@@ -98,6 +98,7 @@ export async function POST(req: Request) {
       content,
       image_url: image,
       featured,
+      display_order: featured ? 0 : 1,
     })
     .select("id, title, category, published_date, excerpt, content, image_url, featured")
     .single();

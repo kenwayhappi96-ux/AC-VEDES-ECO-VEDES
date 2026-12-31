@@ -90,6 +90,7 @@ export function AdminPublisherClient({
   const [activeTab, setActiveTab] = useState<AdminTab>("posts");
   const [loggingOut, setLoggingOut] = useState(false);
   const [savingPost, setSavingPost] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -259,6 +260,53 @@ export function AdminPublisherClient({
     setFeatured(Boolean(post.featured));
     setPostStatus(null);
     window.scrollTo({ top: 180, behavior: "smooth" });
+  }
+
+  async function handleSwapPosition(postId: string, direction: "up" | "down" | "top") {
+    const idx = posts.findIndex((p) => p.id === postId);
+    if (idx === -1) return;
+
+    const targetIdx =
+      direction === "top" ? 0 : direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= posts.length || targetIdx === idx) return;
+
+    // Swap positions cleanly without ever deleting any post
+    const next = [...posts];
+    const temp = next[targetIdx];
+    next[targetIdx] = next[idx];
+    next[idx] = temp;
+
+    const prevPosts = posts;
+    setPosts(next.map((p, i) => ({ ...p, featured: i === 0 })));
+    setReordering(true);
+    setPostStatus(null);
+
+    try {
+      const res = await adminFetch("/api/admin/posts/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderedIds: next.map((p) => p.id) }),
+      });
+      const data = (await res.json()) as { posts?: NewsPost[]; error?: string };
+      if (!res.ok || !data.posts) {
+        setPosts(prevPosts);
+        setPostStatus({
+          type: "err",
+          text: data.error ?? "Impossible de changer la position.",
+        });
+        return;
+      }
+      setPosts(data.posts);
+      setPostStatus({
+        type: "ok",
+        text: "Ordre d'affichage mis à jour ! Les 4 premières publications s'affichent sur la page d'accueil.",
+      });
+    } catch {
+      setPosts(prevPosts);
+      setPostStatus({ type: "err", text: "Erreur réseau lors du changement de position." });
+    } finally {
+      setReordering(false);
+    }
   }
 
   async function handleDeletePost(id: string) {
@@ -659,9 +707,14 @@ export function AdminPublisherClient({
               </div>
 
               <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-                <h3 className="font-display text-lg font-semibold text-[#072347]">
-                  Toutes les publications ({filteredPosts.length})
-                </h3>
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-[#072347]">
+                    Ordre &amp; Publications ({filteredPosts.length})
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Les positions <strong>#1 à #4</strong> s&apos;affichent sur l&apos;accueil (#1 en grande affiche phare). Utilisez les flèches pour inverser deux positions sans rien supprimer.
+                  </p>
+                </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -690,55 +743,125 @@ export function AdminPublisherClient({
                     Aucune publication trouvée.
                   </p>
                 ) : (
-                  <ul className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                    {filteredPosts.map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <img
-                            src={p.image}
-                            alt={p.title}
-                            className="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-200"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-[#072347] truncate">
-                              {p.title}
-                            </p>
-                            <p className="text-[11px] text-slate-500 truncate">
-                              {p.category} • {formatDateFr(p.date)}
-                            </p>
+                  <ul className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                    {filteredPosts.map((p) => {
+                      const pos = posts.findIndex((item) => item.id === p.id);
+                      const rank = pos + 1;
+                      const isHomeMain = rank === 1;
+                      const isHomeSide = rank >= 2 && rank <= 4;
+                      return (
+                        <li
+                          key={p.id}
+                          className={`p-3 rounded-xl border space-y-2 ${
+                            isHomeMain
+                              ? "bg-[#FEFCE8]/80 border-[#EAB308]/45"
+                              : isHomeSide
+                              ? "bg-[#EFF6FF]/70 border-[#0077CC]/25"
+                              : "bg-slate-50 border-slate-200/80"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                isHomeMain
+                                  ? "bg-[#072347] text-[#FDE047]"
+                                  : isHomeSide
+                                  ? "bg-[#0077CC] text-white"
+                                  : "bg-slate-200 text-slate-600"
+                              }`}
+                            >
+                              {isHomeMain
+                                ? "#1 · Accueil (Phare)"
+                                : isHomeSide
+                                ? `#${rank} · Accueil`
+                                : `#${rank} · Actualités`}
+                            </span>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={reordering || pos <= 0}
+                                onClick={() => void handleSwapPosition(p.id, "up")}
+                                title="Monter d'une position (inverser avec celle du dessus)"
+                                aria-label="Monter d'une position"
+                                className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[#072347] hover:border-[#0077CC] hover:text-[#0077CC] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                              >
+                                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m18 15-6-6-6 6" />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reordering || pos >= posts.length - 1}
+                                onClick={() => void handleSwapPosition(p.id, "down")}
+                                title="Descendre d'une position (inverser avec celle du dessous)"
+                                aria-label="Descendre d'une position"
+                                className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[#072347] hover:border-[#0077CC] hover:text-[#0077CC] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                              >
+                                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m6 9 6 6 6-6" />
+                                </svg>
+                              </button>
+                              {!isHomeMain && (
+                                <button
+                                  type="button"
+                                  disabled={reordering}
+                                  onClick={() => void handleSwapPosition(p.id, "top")}
+                                  title="Inverser directement avec la position #1 (Accueil Phare)"
+                                  className="px-2 h-7 rounded-lg bg-[#FEF9C3] border border-[#EAB308]/50 text-[#072347] text-[10px] font-bold hover:bg-[#FACC15] disabled:opacity-35 cursor-pointer"
+                                >
+                                  #1
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleEditPost(p)}
-                            className="text-xs font-semibold text-[#0077CC] hover:underline cursor-pointer"
-                          >
-                            Modifier
-                          </button>
-                          {confirmDeleteId === p.id ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleDeletePost(p.id)}
-                              className="text-[11px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full cursor-pointer"
-                            >
-                              Confirmer
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(p.id)}
-                              className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
-                            >
-                              Supprimer
-                            </button>
-                          )}
-                        </div>
-                      </li>
-                    ))}
+
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img
+                                src={p.image}
+                                alt={p.title}
+                                className="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-200"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-semibold text-[#072347] truncate">
+                                  {p.title}
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                  {p.category} • {formatDateFr(p.date)}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleEditPost(p)}
+                                className="text-xs font-semibold text-[#0077CC] hover:underline cursor-pointer"
+                              >
+                                Modifier
+                              </button>
+                              {confirmDeleteId === p.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeletePost(p.id)}
+                                  className="text-[11px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full cursor-pointer"
+                                >
+                                  Confirmer
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(p.id)}
+                                  className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                                >
+                                  Supprimer
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

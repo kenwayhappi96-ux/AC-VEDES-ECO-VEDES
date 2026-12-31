@@ -197,8 +197,8 @@ export function HomePageClient({
   const { lang } = useLang();
   const isEn = lang === "en";
   const allPosts = initialPosts;
-  const featuredPost = allPosts.find((p) => p.featured) ?? allPosts[0];
-  const recentPosts = allPosts.filter((p) => p.id !== featuredPost?.id).slice(0, 3);
+  const featuredPost = allPosts[0];
+  const recentPosts = allPosts.slice(1, 4);
   const liveStatsFr = [
     IMPACT_STATS[0],
     { value: settings.householdsTotal, label: IMPACT_STATS[1].label },
