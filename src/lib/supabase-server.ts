@@ -1,0 +1,173 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { INITIAL_NEWS, NewsCategory, NewsPost, ORG } from "./data";
+
+export interface SiteSettings {
+  presidentName: string;
+  presidentRole: string;
+  phoneEco: string;
+  phonePresident: string;
+  email: string;
+  merchantCode: string;
+  slogan: string;
+  householdsTotal: string;
+  householdsPaying: string;
+  agentsCount: string;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  presidentName: ORG.presidentName,
+  presidentRole: ORG.presidentRole,
+  phoneEco: ORG.phoneEco,
+  phonePresident: `${ORG.phonePresident1} / ${ORG.phonePresident2}`,
+  email: ORG.email,
+  merchantCode: ORG.merchantCode,
+  slogan: ORG.slogan,
+  householdsTotal: "500 ménages",
+  householdsPaying: "350 ménages",
+  agentsCount: "6 agents",
+};
+
+export interface AdminProfile {
+  fullName: string;
+  role: string;
+  email: string;
+  phone: string;
+  avatar: string;
+  bio: string;
+}
+
+export const DEFAULT_ADMIN_PROFILE: AdminProfile = {
+  fullName: ORG.presidentName,
+  role: ORG.presidentRole,
+  email: ORG.email,
+  phone: ORG.whatsappDisplay,
+  avatar: "/images/logo-acvedes.png",
+  bio: "Administration officielle du site web AC-VEDES & ECO VEDES — Douala, Cameroun.",
+};
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  );
+}
+
+/**
+ * Server-only Supabase admin client using service_role key (never exposed to browser).
+ * All mutations pass through authenticated BFF API routes with HttpOnly session + CSRF checks.
+ */
+export function getSupabaseAdmin(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export function getSupabasePublic(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+interface PostRow {
+  id: string;
+  title: string;
+  category: NewsCategory;
+  published_date: string;
+  excerpt: string;
+  content: string;
+  image_url: string;
+  featured: boolean;
+}
+
+export function mapPostRow(row: PostRow): NewsPost {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    date: row.published_date,
+    excerpt: row.excerpt,
+    content: row.content,
+    image: row.image_url,
+    featured: row.featured,
+  };
+}
+
+export async function fetchPublicPosts(): Promise<NewsPost[]> {
+  const sb = getSupabasePublic();
+  if (!sb) return INITIAL_NEWS;
+  try {
+    const { data, error } = await sb
+      .from("posts")
+      .select("id, title, category, published_date, excerpt, content, image_url, featured")
+      .order("featured", { ascending: false })
+      .order("published_date", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (error || !data || data.length === 0) {
+      return INITIAL_NEWS;
+    }
+    return (data as PostRow[]).map(mapPostRow);
+  } catch {
+    return INITIAL_NEWS;
+  }
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettings> {
+  const sb = getSupabasePublic();
+  if (!sb) return DEFAULT_SITE_SETTINGS;
+  try {
+    const { data, error } = await sb
+      .from("site_settings")
+      .select("*")
+      .eq("id", "main")
+      .maybeSingle();
+
+    if (error || !data) return DEFAULT_SITE_SETTINGS;
+    return {
+      presidentName: data.president_name ?? DEFAULT_SITE_SETTINGS.presidentName,
+      presidentRole: data.president_role ?? DEFAULT_SITE_SETTINGS.presidentRole,
+      phoneEco: data.phone_eco ?? DEFAULT_SITE_SETTINGS.phoneEco,
+      phonePresident: data.phone_president ?? DEFAULT_SITE_SETTINGS.phonePresident,
+      email: data.email ?? DEFAULT_SITE_SETTINGS.email,
+      merchantCode: data.merchant_code ?? DEFAULT_SITE_SETTINGS.merchantCode,
+      slogan: data.slogan ?? DEFAULT_SITE_SETTINGS.slogan,
+      householdsTotal: data.households_total ?? DEFAULT_SITE_SETTINGS.householdsTotal,
+      householdsPaying: data.households_paying ?? DEFAULT_SITE_SETTINGS.householdsPaying,
+      agentsCount: data.agents_count ?? DEFAULT_SITE_SETTINGS.agentsCount,
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function fetchAdminProfile(): Promise<AdminProfile> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return DEFAULT_ADMIN_PROFILE;
+  try {
+    const { data, error } = await sb
+      .from("admin_profile")
+      .select("*")
+      .eq("id", "main")
+      .maybeSingle();
+
+    if (error || !data) return DEFAULT_ADMIN_PROFILE;
+    return {
+      fullName: data.full_name ?? DEFAULT_ADMIN_PROFILE.fullName,
+      role: data.role ?? DEFAULT_ADMIN_PROFILE.role,
+      email: data.email ?? DEFAULT_ADMIN_PROFILE.email,
+      phone: data.phone ?? DEFAULT_ADMIN_PROFILE.phone,
+      avatar: data.avatar_url ?? DEFAULT_ADMIN_PROFILE.avatar,
+      bio: data.bio ?? DEFAULT_ADMIN_PROFILE.bio,
+    };
+  } catch {
+    return DEFAULT_ADMIN_PROFILE;
+  }
+}

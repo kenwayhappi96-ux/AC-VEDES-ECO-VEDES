@@ -3,18 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
-import {
-  AdminProfile,
-  SiteSettings,
-  resetManagedPosts,
-  resetSiteSettings,
-  saveAdminProfile,
-  saveManagedPosts,
-  saveSiteSettings,
-  useAdminProfile,
-  useManagedPosts,
-  useSiteSettings,
-} from "@/lib/admin-store";
+import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
 
 const GALLERY_PRESETS = [
   { label: "Collecte triée (tricycle)", src: "/images/collecte-triee-tricycle.jpeg" },
@@ -40,13 +29,70 @@ const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 type AdminTab = "posts" | "settings" | "profile";
 
-export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
-  const posts = useManagedPosts();
-  const siteSettings = useSiteSettings();
-  const savedProfile = useAdminProfile();
+function readCsrfCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const parts = document.cookie.split(";").map((c) => c.trim());
+  for (const part of parts) {
+    if (part.startsWith("__Host-acvedes_csrf=")) {
+      return decodeURIComponent(part.slice("__Host-acvedes_csrf=".length));
+    }
+    if (part.startsWith("acvedes_csrf=")) {
+      return decodeURIComponent(part.slice("acvedes_csrf=".length));
+    }
+  }
+  return null;
+}
+
+async function getCsrfToken(forceRefresh = false): Promise<string | null> {
+  if (!forceRefresh) {
+    const existing = readCsrfCookie();
+    if (existing) return existing;
+  }
+  const res = await fetch("/api/admin/csrf", {
+    cache: "no-store",
+    credentials: "same-origin",
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { csrfToken?: string };
+  return readCsrfCookie() ?? data.csrfToken ?? null;
+}
+
+async function adminFetch(url: string, init: RequestInit): Promise<Response> {
+  const token = await getCsrfToken(false);
+  const headers = new Headers(init.headers);
+  if (token) headers.set("x-csrf-token", token);
+  let res = await fetch(url, { ...init, headers, credentials: "same-origin" });
+  if (res.status === 403) {
+    const fresh = await getCsrfToken(true);
+    if (fresh) headers.set("x-csrf-token", fresh);
+    res = await fetch(url, { ...init, headers, credentials: "same-origin" });
+  }
+  return res;
+}
+
+export function AdminPublisherClient({
+  adminEmail,
+  initialPosts,
+  initialSettings,
+  initialProfile,
+  dbConnected,
+}: {
+  adminEmail: string;
+  initialPosts: NewsPost[];
+  initialSettings: SiteSettings;
+  initialProfile: AdminProfile;
+  dbConnected: boolean;
+}) {
+  const [posts, setPosts] = useState<NewsPost[]>(initialPosts);
+  const [savedSettings, setSavedSettings] = useState<SiteSettings>(initialSettings);
+  const [savedProfile, setSavedProfile] = useState<AdminProfile>(initialProfile);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("posts");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [savingPost, setSavingPost] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // --- Onglet Publications ---
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -62,13 +108,13 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
   const [postStatus, setPostStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // --- Onglet Infos Site ---
-  const [draftSettings, setDraftSettings] = useState<SiteSettings>(siteSettings);
-  const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
+  const [draftSettings, setDraftSettings] = useState<SiteSettings>(initialSettings);
+  const [settingsStatus, setSettingsStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // --- Onglet Profil Admin ---
   const [draftProfile, setDraftProfile] = useState<AdminProfile>({
-    ...savedProfile,
-    email: savedProfile.email || adminEmail,
+    ...initialProfile,
+    email: initialProfile.email || adminEmail,
   });
   const [profileStatus, setProfileStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -95,9 +141,9 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
     setFeatured(false);
   }
 
-  function handleImageUpload(
+  async function handleImageUpload(
     e: React.ChangeEvent<HTMLInputElement>,
-    onSuccess: (dataUrl: string) => void,
+    onSuccess: (publicUrl: string) => void,
     onError: (msg: string) => void
   ) {
     const file = e.target.files?.[0];
@@ -107,19 +153,33 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      onError("Image trop lourde pour la démo (max 2 Mo).");
+      onError("Image trop lourde (max 2 Mo).");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onSuccess(reader.result);
+
+    setUploadingImg(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await adminFetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        onError(data.error ?? "Échec de l'envoi de l'image.");
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      onSuccess(data.url);
+    } catch {
+      onError("Erreur réseau lors de l'envoi de l'image.");
+    } finally {
+      setUploadingImg(false);
+      e.target.value = "";
+    }
   }
 
-  function handlePublish(e: React.FormEvent) {
+  async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     const trimmedTitle = title.trim();
     const trimmedContent = content.trim();
@@ -128,48 +188,65 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
       return;
     }
 
-    if (editingId) {
-      const updated = posts.map((p) =>
-        p.id === editingId
-          ? {
-              ...p,
-              title: trimmedTitle,
-              category,
-              excerpt: excerpt.trim() || trimmedContent.slice(0, 140),
-              content: trimmedContent,
-              image,
-              featured,
-            }
-          : featured
-          ? { ...p, featured: false }
-          : p
-      );
-      saveManagedPosts(updated);
-      resetPostForm();
-      setPostStatus({ type: "ok", text: "Publication mise à jour sur le site." });
-      return;
-    }
+    setSavingPost(true);
+    setPostStatus(null);
+    try {
+      const payload = {
+        title: trimmedTitle,
+        category,
+        excerpt: excerpt.trim() || trimmedContent.slice(0, 160),
+        content: trimmedContent,
+        image,
+        featured,
+      };
 
-    const today = new Date().toISOString().slice(0, 10);
-    const newPost: NewsPost = {
-      id: `post-${Date.now()}`,
-      title: trimmedTitle,
-      category,
-      date: today,
-      excerpt: excerpt.trim() || trimmedContent.slice(0, 140),
-      content: trimmedContent,
-      image,
-      featured,
-    };
-    const nextList = featured
-      ? [newPost, ...posts.map((p) => ({ ...p, featured: false }))]
-      : [newPost, ...posts];
-    saveManagedPosts(nextList);
-    resetPostForm();
-    setPostStatus({
-      type: "ok",
-      text: "Publication ajoutée ! Elle est immédiatement visible sur la page Actualités.",
-    });
+      const res = editingId
+        ? await adminFetch(`/api/admin/posts/${encodeURIComponent(editingId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          })
+        : await adminFetch("/api/admin/posts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+      const data = (await res.json()) as { post?: NewsPost; error?: string };
+      if (!res.ok || !data.post) {
+        setPostStatus({ type: "err", text: data.error ?? "Erreur lors de l'enregistrement." });
+        return;
+      }
+
+      const saved = data.post;
+      if (editingId) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === saved.id
+              ? saved
+              : saved.featured
+              ? { ...p, featured: false }
+              : p
+          )
+        );
+        setPostStatus({ type: "ok", text: "Publication mise à jour en base de données !" });
+      } else {
+        setPosts((prev) =>
+          saved.featured
+            ? [saved, ...prev.map((p) => ({ ...p, featured: false }))]
+            : [saved, ...prev]
+        );
+        setPostStatus({
+          type: "ok",
+          text: "Publication enregistrée ! Elle est maintenant visible en ligne par tous les visiteurs.",
+        });
+      }
+      resetPostForm();
+    } catch {
+      setPostStatus({ type: "err", text: "Erreur réseau. Veuillez réessayer." });
+    } finally {
+      setSavingPost(false);
+    }
   }
 
   function handleEditPost(post: NewsPost) {
@@ -184,49 +261,93 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
     window.scrollTo({ top: 180, behavior: "smooth" });
   }
 
-  function handleDeletePost(id: string) {
-    saveManagedPosts(posts.filter((p) => p.id !== id));
-    if (editingId === id) resetPostForm();
-    setConfirmDeleteId(null);
-    setPostStatus({ type: "ok", text: "Publication supprimée." });
+  async function handleDeletePost(id: string) {
+    setPostStatus(null);
+    try {
+      const res = await adminFetch(`/api/admin/posts/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setPostStatus({ type: "err", text: data.error ?? "Suppression impossible." });
+        return;
+      }
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+      if (editingId === id) resetPostForm();
+      setConfirmDeleteId(null);
+      setPostStatus({ type: "ok", text: "Publication supprimée de la base de données." });
+    } catch {
+      setPostStatus({ type: "err", text: "Erreur réseau lors de la suppression." });
+    }
   }
 
-  function handleSaveSettings(e: React.FormEvent) {
+  async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
-    saveSiteSettings(draftSettings);
-    setSettingsStatus("Paramètres de l'association enregistrés avec succès.");
+    setSavingSettings(true);
+    setSettingsStatus(null);
+    try {
+      const res = await adminFetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draftSettings),
+      });
+      const data = (await res.json()) as { settings?: SiteSettings; error?: string };
+      if (!res.ok || !data.settings) {
+        setSettingsStatus({
+          type: "err",
+          text: data.error ?? "Impossible d'enregistrer les paramètres.",
+        });
+        return;
+      }
+      setSavedSettings(data.settings);
+      setDraftSettings(data.settings);
+      setSettingsStatus({
+        type: "ok",
+        text: "Paramètres de l'association enregistrés dans Supabase !",
+      });
+    } catch {
+      setSettingsStatus({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
-  function handleSaveProfile(e: React.FormEvent) {
+  async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!draftProfile.fullName.trim() || !draftProfile.email.trim()) {
       setProfileStatus({ type: "err", text: "Le nom complet et l'e-mail sont obligatoires." });
       return;
     }
-    saveAdminProfile({
-      ...draftProfile,
-      fullName: draftProfile.fullName.trim(),
-      role: draftProfile.role.trim(),
-      email: draftProfile.email.trim(),
-      phone: draftProfile.phone.trim(),
-      bio: draftProfile.bio.trim(),
-    });
-    setProfileStatus({ type: "ok", text: "Votre profil administrateur a été mis à jour." });
+    setSavingProfile(true);
+    setProfileStatus(null);
+    try {
+      const res = await adminFetch("/api/admin/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draftProfile),
+      });
+      const data = (await res.json()) as { profile?: AdminProfile; error?: string };
+      if (!res.ok || !data.profile) {
+        setProfileStatus({
+          type: "err",
+          text: data.error ?? "Impossible d'enregistrer le profil.",
+        });
+        return;
+      }
+      setSavedProfile(data.profile);
+      setDraftProfile(data.profile);
+      setProfileStatus({ type: "ok", text: "Profil administrateur enregistré dans Supabase !" });
+    } catch {
+      setProfileStatus({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      const csrfRes = await fetch("/api/admin/csrf", {
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      const csrfData = (await csrfRes.json()) as { csrfToken?: string };
-      await fetch("/api/admin/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfData.csrfToken ? { "x-csrf-token": csrfData.csrfToken } : {},
-      });
+      await adminFetch("/api/admin/logout", { method: "POST" });
     } finally {
       window.location.reload();
     }
@@ -235,6 +356,15 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
   return (
     <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#FAFAF7]">
       <div className="max-w-[1200px] mx-auto space-y-6 sm:space-y-8">
+        {/* Alerte si variables Supabase pas encore renseignées */}
+        {!dbConnected && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 text-xs sm:text-sm text-amber-900">
+            <strong>Base de données Supabase non connectée :</strong> ajoutez{" "}
+            <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> et{" "}
+            <code>SUPABASE_SERVICE_ROLE_KEY</code> dans Vercel / <code>.env.local</code> pour activer l&apos;enregistrement en temps réel.
+          </div>
+        )}
+
         {/* Barre supérieure Admin (responsive) */}
         <div className="rounded-3xl bg-[#072347] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -245,13 +375,18 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" />
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    dbConnected ? "bg-[#22C55E]" : "bg-amber-400"
+                  }`}
+                />
                 <p className="font-display font-semibold text-base sm:text-lg text-white truncate">
                   {savedProfile.fullName}
                 </p>
               </div>
               <p className="text-xs text-slate-300 truncate">
                 {savedProfile.role} • <span className="text-[#FDE047]">{adminEmail}</span>
+                {dbConnected ? " • Supabase connecté" : ""}
               </p>
             </div>
           </div>
@@ -301,7 +436,7 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
           <button
             type="button"
             onClick={() => {
-              setDraftSettings(siteSettings);
+              setDraftSettings(savedSettings);
               setSettingsStatus(null);
               setActiveTab("settings");
             }}
@@ -339,9 +474,7 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
           </button>
         </div>
 
-        {/* ====================================================
-            ONGLET 1 : GESTION DES PUBLICATIONS
-            ==================================================== */}
+        {/* ONGLET 1 : PUBLICATIONS */}
         {activeTab === "posts" && (
           <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-7 items-start">
             <form
@@ -397,17 +530,18 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#072347] mb-1.5">
-                    Importer une affiche / photo
+                    Importer une affiche / photo (max 2 Mo)
                   </label>
                   <input
                     type="file"
+                    disabled={uploadingImg}
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) =>
-                      handleImageUpload(
+                      void handleImageUpload(
                         e,
                         (url) => {
                           setImage(url);
-                          setPostStatus({ type: "ok", text: "Image chargée avec succès." });
+                          setPostStatus({ type: "ok", text: "Image envoyée dans le cloud Supabase !" });
                         },
                         (msg) => setPostStatus({ type: "err", text: msg })
                       )
@@ -490,13 +624,17 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
 
               <button
                 type="submit"
-                className="av-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+                disabled={savingPost || uploadingImg}
+                className="av-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
-                {editingId ? "Enregistrer les modifications" : "Publier maintenant"}
+                {savingPost
+                  ? "Enregistrement..."
+                  : editingId
+                  ? "Enregistrer les modifications"
+                  : "Publier maintenant"}
               </button>
             </form>
 
-            {/* Colonne droite : Aperçu + Toutes les publications */}
             <div className="space-y-6">
               <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
                 <div className="px-5 py-3 border-b border-slate-100 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -521,25 +659,9 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
               </div>
 
               <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-semibold text-[#072347]">
-                    Toutes les publications ({filteredPosts.length})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetManagedPosts();
-                      resetPostForm();
-                      setPostStatus({
-                        type: "ok",
-                        text: "Publications par défaut restaurées.",
-                      });
-                    }}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-[#072347] underline cursor-pointer"
-                  >
-                    Réinitialiser
-                  </button>
-                </div>
+                <h3 className="font-display text-lg font-semibold text-[#072347]">
+                  Toutes les publications ({filteredPosts.length})
+                </h3>
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -600,7 +722,7 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
                           {confirmDeleteId === p.id ? (
                             <button
                               type="button"
-                              onClick={() => handleDeletePost(p.id)}
+                              onClick={() => void handleDeletePost(p.id)}
                               className="text-[11px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full cursor-pointer"
                             >
                               Confirmer
@@ -624,33 +746,19 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
           </div>
         )}
 
-        {/* ====================================================
-            ONGLET 2 : INFOS & CHIFFRES DE L'ASSOCIATION
-            ==================================================== */}
+        {/* ONGLET 2 : INFOS & CHIFFRES DU SITE */}
         {activeTab === "settings" && (
           <form
             onSubmit={handleSaveSettings}
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm max-w-3xl space-y-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-2xl font-semibold text-[#072347]">
-                  Informations &amp; Chiffres clés AC-VEDES
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Modifiez les coordonnées officielles, le Code Marchand et les chiffres terrain ECO VEDES (synchronisés avec Supabase en v2).
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  resetSiteSettings();
-                  setSettingsStatus("Valeurs officielles par défaut restaurées.");
-                }}
-                className="text-xs font-semibold text-slate-500 hover:text-[#072347] underline cursor-pointer"
-              >
-                Réinitialiser
-              </button>
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#072347]">
+                Informations &amp; Chiffres clés AC-VEDES
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Toute modification enregistrée ici est immédiatement sauvegardée dans Supabase et visible sur le site.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -682,7 +790,7 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#072347] mb-1.5">
-                  WhatsApp ECO VEDES
+                  Téléphone ECO VEDES
                 </label>
                 <input
                   type="text"
@@ -782,23 +890,28 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
             </div>
 
             {settingsStatus && (
-              <div className="rounded-xl bg-[#DCFCE7] border border-[#16A34A]/30 px-4 py-3 text-xs font-medium text-[#15803D]">
-                {settingsStatus}
+              <div
+                className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+                  settingsStatus.type === "ok"
+                    ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                    : "bg-red-50 border-red-200 text-red-700"
+                }`}
+              >
+                {settingsStatus.text}
               </div>
             )}
 
             <button
               type="submit"
-              className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+              disabled={savingSettings}
+              className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
-              Enregistrer les informations
+              {savingSettings ? "Enregistrement..." : "Enregistrer les informations"}
             </button>
           </form>
         )}
 
-        {/* ====================================================
-            ONGLET 3 : MON PROFIL ADMINISTRATEUR
-            ==================================================== */}
+        {/* ONGLET 3 : MON PROFIL ADMIN */}
         {activeTab === "profile" && (
           <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-7 items-start">
             <form
@@ -821,13 +934,14 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
                   </label>
                   <input
                     type="file"
+                    disabled={uploadingImg}
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) =>
-                      handleImageUpload(
+                      void handleImageUpload(
                         e,
                         (url) => {
                           setDraftProfile({ ...draftProfile, avatar: url });
-                          setProfileStatus({ type: "ok", text: "Photo de profil mise à jour." });
+                          setProfileStatus({ type: "ok", text: "Photo de profil envoyée ! Cliquez sur Enregistrer." });
                         },
                         (msg) => setProfileStatus({ type: "err", text: msg })
                       )
@@ -922,30 +1036,30 @@ export function AdminPublisherClient({ adminEmail }: { adminEmail: string }) {
 
               <button
                 type="submit"
-                className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+                disabled={savingProfile || uploadingImg}
+                className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
-                Enregistrer mon profil
+                {savingProfile ? "Enregistrement..." : "Enregistrer mon profil"}
               </button>
             </form>
 
-            {/* Carte sécurité & mot de passe */}
             <div className="bg-[#072347] text-white rounded-3xl p-6 sm:p-7 space-y-4">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE047]">
-                Sécurité du compte
+                Sécurité &amp; Base de données
               </span>
               <h3 className="font-display text-xl font-semibold">
-                Mot de passe &amp; Session active
+                Session protégée &amp; Stockage Cloud
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Identifiant de connexion serveur : <strong className="text-white">{adminEmail}</strong>.
-                Votre session est protégée par un cookie signé <code className="text-[#FDE047]">HttpOnly</code> valable 8 heures.
+                Identifiant connecté : <strong className="text-white">{adminEmail}</strong>.
+                Session signée <code className="text-[#FDE047]">HttpOnly</code> + protection anti-CSRF + Row Level Security Supabase.
               </p>
               <div className="rounded-2xl bg-white/8 border border-white/15 p-4 text-xs text-slate-200 space-y-1.5">
                 <p className="font-semibold text-[#FDE047]">
-                  Changer le mot de passe (Version 1 sans BD)
+                  Espace de stockage gratuit (1 Go)
                 </p>
                 <p className="leading-relaxed">
-                  Tant que la base de données Supabase n'est pas encore branchée, le mot de passe administrateur se modifie instantanément dans les variables d'environnement Vercel (<code className="text-white">ADMIN_PASSWORD</code>). Dès l'activation de Supabase en v2, le changement direct de mot de passe et le multi-comptes équipe seront disponibles ici.
+                  Toutes vos affiches et photos sont hébergées sur Supabase Storage. Pensez à supprimer les très anciennes affiches inutilisées si vous approchez la limite d&apos;1 Go.
                 </p>
               </div>
               <button

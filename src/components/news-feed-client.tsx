@@ -7,7 +7,6 @@ import {
   buildWhatsAppUrl,
   formatDateFr,
 } from "@/lib/data";
-import { useManagedPosts } from "@/lib/admin-store";
 
 const CATEGORIES: Array<"Tous" | NewsCategory> = [
   "Tous",
@@ -19,8 +18,8 @@ const CATEGORIES: Array<"Tous" | NewsCategory> = [
   "Communauté",
 ];
 
-export function NewsFeedClient() {
-  const allPosts = useManagedPosts();
+export function NewsFeedClient({ initialPosts }: { initialPosts: NewsPost[] }) {
+  const allPosts = initialPosts;
   const [category, setCategory] = useState<"Tous" | NewsCategory>("Tous");
   const [selected, setSelected] = useState<NewsPost | null>(null);
 

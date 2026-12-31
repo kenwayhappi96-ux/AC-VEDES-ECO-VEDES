@@ -221,9 +221,6 @@ export function SiteFooter() {
             <Link href="/cookies" className="hover:text-[#FDE047]">
               {t.footerCookies}
             </Link>
-            <Link href="/admin" className="text-slate-500 hover:text-[#FDE047]">
-              {t.footerAdmin}
-            </Link>
           </div>
         </div>
       </div>

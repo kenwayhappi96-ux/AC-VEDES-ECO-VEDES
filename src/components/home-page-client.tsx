@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ECO_SERVICES,
   IMPACT_STATS,
+  NewsPost,
   ORG,
   PARTNERS,
   POLES,
@@ -11,7 +12,7 @@ import {
   buildWhatsAppUrl,
   formatDateFr,
 } from "@/lib/data";
-import { useManagedPosts } from "@/lib/admin-store";
+import type { SiteSettings } from "@/lib/supabase-server";
 import { useLang } from "@/lib/i18n";
 import { ScrollReveal } from "./scroll-reveal";
 
@@ -186,12 +187,24 @@ const STATS_EN = [
   { value: "6 agents", label: "Paid volunteers on duty daily" },
 ];
 
-export function HomePageClient() {
+export function HomePageClient({
+  initialPosts,
+  settings,
+}: {
+  initialPosts: NewsPost[];
+  settings: SiteSettings;
+}) {
   const { lang } = useLang();
   const isEn = lang === "en";
-  const allPosts = useManagedPosts();
+  const allPosts = initialPosts;
   const featuredPost = allPosts.find((p) => p.featured) ?? allPosts[0];
   const recentPosts = allPosts.filter((p) => p.id !== featuredPost?.id).slice(0, 3);
+  const liveStatsFr = [
+    IMPACT_STATS[0],
+    { value: settings.householdsTotal, label: IMPACT_STATS[1].label },
+    { value: settings.householdsPaying, label: IMPACT_STATS[2].label },
+    { value: settings.agentsCount, label: IMPACT_STATS[3].label },
+  ];
 
   const waEco = buildWhatsAppUrl(
     isEn
@@ -401,7 +414,7 @@ export function HomePageClient() {
                     : "Des résultats concrets au plus près des familles."}
                 </h2>
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  {(isEn ? STATS_EN : IMPACT_STATS).map((stat) => (
+                  {(isEn ? STATS_EN : liveStatsFr).map((stat) => (
                     <div
                       key={stat.value}
                       className="rounded-2xl bg-white/8 border border-white/12 p-3"
