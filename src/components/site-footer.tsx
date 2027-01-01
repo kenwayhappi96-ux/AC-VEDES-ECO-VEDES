@@ -154,7 +154,7 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/a-propos#pole-sante" className="hover:text-[#FDE047] transition-colors">
+              <Link href="/sante" className="hover:text-[#FDE047] transition-colors">
                 Santé — Centres La Persévérance
               </Link>
             </li>

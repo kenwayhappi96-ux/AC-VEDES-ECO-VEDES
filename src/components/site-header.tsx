@@ -27,6 +27,11 @@ export function SiteHeader() {
       desc: lang === "en" ? "Daycare & nursery (3 mo – 6 yrs)" : "Crèche, garderie & halte-garderie",
     },
     {
+      href: "/sante",
+      label: lang === "en" ? "La Persévérance Health" : "Santé La Persévérance",
+      desc: lang === "en" ? "Olembé (Yaoundé) & Ma'a Jérusalem" : "Olembé (Cité de la Guérison) & Ma'a Jérusalem",
+    },
+    {
       href: "/projets",
       label: lang === "en" ? "Projects & Funding" : "Nos Projets & Financement",
       desc: lang === "en" ? "Seeking funding & ongoing projects" : "À financer (forage, sport...) & en cours",
@@ -41,6 +46,7 @@ export function SiteHeader() {
   const isServiceActive =
     pathname.startsWith("/services") ||
     pathname.startsWith("/creche") ||
+    pathname.startsWith("/sante") ||
     pathname.startsWith("/projets");
 
   useEffect(() => {

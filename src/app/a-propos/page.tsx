@@ -189,6 +189,8 @@ export default async function AProposPage() {
                           ? "/services"
                           : pole.slug === "ciel-bleu"
                           ? "/creche"
+                          : pole.slug === "sante-perseverance"
+                          ? "/sante"
                           : "/contact"
                       }
                       className="font-semibold text-[#0077CC] hover:underline"
