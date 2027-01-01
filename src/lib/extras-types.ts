@@ -148,6 +148,26 @@ export const DEFAULT_CRECHE_CONFIG: CrecheConfig = {
 
 export const DEFAULT_JOBS_CONFIG: JobOffer[] = [
   {
+    id: "projet-patisserie-vendeurs-producteurs",
+    title: "Projet Pâtisserie & Auto-emploi — Recrutement de Producteurs & Vendeurs de Beignets",
+    type: "Emploi",
+    location: "Centre AC-VEDES — Logbessou Sodikombo, Douala 5e",
+    durationOrContract: "Auto-emploi · Temps plein",
+    deadline: "Recrutement en cours · Postulez maintenant",
+    open: true,
+    summary:
+      "Dans le cadre de notre nouveau projet de pâtisserie visant l'auto-emploi des jeunes à Douala, AC-VEDES recherche activement des producteurs et des vendeurs de beignets motivés, sérieux et dynamiques.",
+    highlights: [
+      "Postes ouverts : Producteurs de beignets & Vendeurs de beignets",
+      "Encadrement et accompagnement vers l'autonomie financière",
+      "Ouvert aux jeunes motivés, avec ou sans diplôme",
+      "Prise de poste rapide à Logbessou Sodikombo (Douala 5e)",
+    ],
+    image: "/images/emploi-formation-beignets.jpeg",
+    contactPhone: "+237 6 98 89 96 80",
+    contactEmail: "acvedes@gmail.com",
+  },
+  {
     id: "formation-beignets-3mois",
     title: "Formation pratique en 3 mois — Production des Beignets & Insertion des Jeunes",
     type: "Formation",
