@@ -10,8 +10,13 @@ export const metadata: Metadata = {
 };
 import { CopyCodeButton } from "@/components/copy-code-button";
 import { ORG, buildWhatsAppUrl } from "@/lib/data";
+import { fetchCrecheAndGreeting } from "@/lib/supabase-server";
 
-export default function SoutenirPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SoutenirPage() {
+  const { projects } = await fetchCrecheAndGreeting();
+  const fundingProjects = projects.filter((p) => p.status === "funding");
   const waConfirm = buildWhatsAppUrl(
     `Bonjour AC-VEDES, je viens d'effectuer une contribution via le Code Marchand ${ORG.merchantCode} pour soutenir vos actions.`
   );
@@ -145,6 +150,60 @@ export default function SoutenirPage() {
           </div>
         </div>
       </section>
+
+      {/* Aperçu direct des projets à la recherche de financement */}
+      {fundingProjects.length > 0 && (
+        <section className="py-16 sm:py-20 px-5 sm:px-8 av-section-sky border-t border-slate-200/70">
+          <div className="max-w-[1100px] mx-auto space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="av-eyebrow text-[#0077CC]">Projets à financer</span>
+                <h2 className="mt-3 font-display text-2xl sm:text-4xl font-semibold text-[#072347]">
+                  Les projets qui recherchent actuellement un financement.
+                </h2>
+              </div>
+              <Link
+                href="/projets"
+                className="av-btn-primary px-6 py-3 rounded-full text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto"
+              >
+                Voir tous nos projets ({projects.length}) →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {fundingProjects.map((proj) => (
+                <article
+                  key={proj.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FEF9C3] text-[#854D0E]">
+                        Recherche de financement
+                      </span>
+                      <span className="text-slate-500 font-medium normal-case">
+                        {proj.category}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 font-display text-lg font-semibold text-[#072347]">
+                      {proj.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-slate-600 line-clamp-3">
+                      {proj.summary}
+                    </p>
+                  </div>
+                  <Link
+                    href="/projets"
+                    className="text-xs font-semibold text-[#0077CC] hover:underline self-start"
+                  >
+                    Voir les besoins détaillés &amp; soutenir →
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

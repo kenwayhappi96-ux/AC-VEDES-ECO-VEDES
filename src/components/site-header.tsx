@@ -12,7 +12,9 @@ export function SiteHeader() {
   const t = UI_TEXT[lang];
   const [open, setOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
+  const [mobileSupportOpen, setMobileSupportOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const SERVICE_SUBITEMS = [
@@ -32,22 +34,32 @@ export function SiteHeader() {
       desc: lang === "en" ? "Olembé (Yaoundé) & Ma'a Jérusalem" : "Olembé (Cité de la Guérison) & Ma'a Jérusalem",
     },
     {
-      href: "/projets",
-      label: lang === "en" ? "Projects & Funding" : "Nos Projets & Financement",
-      desc: lang === "en" ? "Seeking funding & ongoing projects" : "À financer (forage, sport...) & en cours",
-    },
-    {
       href: "/a-propos#departements",
       label: t.navAllDepts,
       desc: lang === "en" ? "L.I.C Playlibrary, Health, Sports" : "L.I.C JEUX, Santé, Centre sportif",
     },
   ];
 
+  const SUPPORT_SUBITEMS = [
+    {
+      href: "/soutenir",
+      label: lang === "en" ? "Make a donation" : "Faire un don / Contribuer",
+      desc: lang === "en" ? "Mobile Money (913344) & direct support" : "Code Marchand 913344 & soutien direct",
+    },
+    {
+      href: "/projets",
+      label: lang === "en" ? "Projects & Funding" : "Projets à financer & en cours",
+      desc: lang === "en" ? "Borehole, Sports Center, Nursery, Training" : "Forage, Centre multisports, Crèche, Formation",
+    },
+  ];
+
   const isServiceActive =
     pathname.startsWith("/services") ||
     pathname.startsWith("/creche") ||
-    pathname.startsWith("/sante") ||
-    pathname.startsWith("/projets");
+    pathname.startsWith("/sante");
+
+  const isSupportActive =
+    pathname.startsWith("/soutenir") || pathname.startsWith("/projets");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -192,7 +204,68 @@ export function SiteHeader() {
 
           {renderNavLink("/actualites", t.navNews)}
           {renderNavLink("/rejoindre", t.navJobs)}
-          {renderNavLink("/soutenir", t.navSupport)}
+
+          {/* Dropdown Soutenir (Faire un don + Projets à financer & en cours) */}
+          <div
+            className="relative"
+            onMouseEnter={() => setSupportOpen(true)}
+            onMouseLeave={() => setSupportOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setSupportOpen((v) => !v)}
+              aria-expanded={supportOpen}
+              className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                isSupportActive
+                  ? "text-[#FDE047] bg-[#FACC15]/12"
+                  : "text-white/85 hover:text-[#FDE047] hover:bg-white/6"
+              }`}
+            >
+              {t.navSupport}
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  supportOpen ? "rotate-180" : ""
+                }`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              {isSupportActive && (
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#FACC15]" />
+              )}
+            </button>
+
+            {supportOpen && (
+              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-72 z-50">
+                <div className="rounded-2xl bg-[#072347] border border-[#FACC15]/25 shadow-[0_20px_50px_rgba(4,16,36,0.55)] p-2 space-y-1">
+                  {SUPPORT_SUBITEMS.map((sub) => {
+                    const subActive = pathname === sub.href;
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setSupportOpen(false)}
+                        className={`block rounded-xl px-3.5 py-2.5 transition-colors ${
+                          subActive
+                            ? "bg-[#FACC15]/15 text-[#FDE047]"
+                            : "text-white hover:bg-white/8"
+                        }`}
+                      >
+                        <p className="text-sm font-semibold">{sub.label}</p>
+                        <p className="text-[11px] text-slate-300/80 mt-0.5">{sub.desc}</p>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {renderNavLink("/contact", t.navContact)}
         </nav>
 
@@ -347,8 +420,6 @@ export function SiteHeader() {
               {[
                 { href: "/actualites", label: t.navNews },
                 { href: "/rejoindre", label: t.navJobs },
-                { href: "/soutenir", label: t.navSupport },
-                { href: "/contact", label: t.navContact },
               ].map((item) => {
                 const active = pathname.startsWith(item.href);
                 return (
@@ -364,6 +435,62 @@ export function SiteHeader() {
                   </Link>
                 );
               })}
+
+              {/* Accordéon Soutenir & Projets mobile */}
+              <div className="border-b border-white/6">
+                <button
+                  type="button"
+                  onClick={() => setMobileSupportOpen((v) => !v)}
+                  className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-[15px] font-medium transition-colors ${
+                    isSupportActive ? "bg-[#FACC15]/15 text-[#FDE047]" : "text-white/90 hover:bg-white/6"
+                  }`}
+                >
+                  <span>{t.navSupport}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      mobileSupportOpen ? "rotate-180" : ""
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                {mobileSupportOpen && (
+                  <div className="pl-4 pb-2 space-y-1">
+                    {SUPPORT_SUBITEMS.map((sub) => (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setOpen(false)}
+                        className={`block px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
+                          pathname === sub.href
+                            ? "text-[#FDE047] bg-[#FACC15]/10 font-semibold"
+                            : "text-slate-200/90 hover:bg-white/6"
+                        }`}
+                      >
+                        {sub.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/contact"
+                onClick={() => setOpen(false)}
+                className={`px-4 py-3.5 rounded-xl text-[15px] font-medium border-b border-white/6 transition-colors ${
+                  pathname.startsWith("/contact")
+                    ? "bg-[#FACC15]/15 text-[#FDE047]"
+                    : "text-white/90 hover:bg-white/6"
+                }`}
+              >
+                {t.navContact}
+              </Link>
             </div>
 
             <div className="pt-6 border-t border-white/10 space-y-3">
