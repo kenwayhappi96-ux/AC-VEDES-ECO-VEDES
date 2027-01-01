@@ -461,10 +461,14 @@ export function HomePageClient({
                   ))}
                 </div>
                 <Link
-                  href="/a-propos"
+                  href="/a-propos#realisations"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#FDE047] hover:underline"
                 >
-                  <span>{isEn ? "Discover our values & partners" : "Découvrir nos valeurs & partenaires"}</span>
+                  <span>
+                    {isEn
+                      ? "Explore our 2008–2026 timeline & partners"
+                      : "Voir nos 18 ans de réalisations (2008 → 2026)"}
+                  </span>
                   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 12h14M13 6l6 6-6 6" />
                   </svg>

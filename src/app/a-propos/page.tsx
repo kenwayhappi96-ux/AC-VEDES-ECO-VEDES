@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/a-propos" },
 };
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { HistoryTimeline } from "@/components/history-timeline";
 import { fetchCrecheAndGreeting } from "@/lib/supabase-server";
 import {
   IMPACT_STATS,
@@ -108,8 +109,11 @@ export default async function AProposPage() {
         </div>
       </section>
 
+      {/* Arborescence historique interactive 2008 → 2026 */}
+      <HistoryTimeline />
+
       {/* Nos 5 départements et nos actions */}
-      <section className="relative py-20 sm:py-24 px-5 sm:px-8 av-section-sky">
+      <section id="departements" className="relative py-20 sm:py-24 px-5 sm:px-8 av-section-sky scroll-mt-24">
         <div className="max-w-[1200px] mx-auto">
           <header className="max-w-2xl mx-auto text-center mb-14">
             <span className="av-eyebrow text-[#16A34A]">Nos départements et nos actions</span>

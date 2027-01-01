@@ -244,6 +244,11 @@ export const DEFAULT_JOBS_CONFIG: JobOffer[] = [
 
 export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
   {
+    id: "afd",
+    name: "AFD",
+    role: "Agence Française de Développement — Partenaire financier",
+  },
+  {
     id: "cielo",
     name: "C.I.E.LO",
     role: "Association humanitaire — Coopération internationale pour les équilibres locaux",
