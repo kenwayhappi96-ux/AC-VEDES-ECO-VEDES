@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
 import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
-import type { CrecheConfig, GreetingConfig, JobOffer, PartnerItem, ProjectItem } from "@/lib/extras-types";
+import type { CrecheConfig, GreetingConfig, JobOffer, PartnerItem, ProjectItem, SanteConfig } from "@/lib/extras-types";
 import { AdminExtrasTab } from "./admin-extras-tab";
 import { AdminConfirmModal, type AdminConfirmRequest } from "./admin-confirm-modal";
 
@@ -85,6 +85,7 @@ export function AdminPublisherClient({
   initialJobs,
   initialPartners,
   initialProjects,
+  initialSante,
   dbConnected,
 }: {
   adminEmail: string;
@@ -96,6 +97,7 @@ export function AdminPublisherClient({
   initialJobs: JobOffer[];
   initialPartners: PartnerItem[];
   initialProjects: ProjectItem[];
+  initialSante: SanteConfig;
   dbConnected: boolean;
 }) {
   const [posts, setPosts] = useState<NewsPost[]>(initialPosts);
@@ -1056,6 +1058,7 @@ export function AdminPublisherClient({
             initialJobs={initialJobs}
             initialPartners={initialPartners}
             initialProjects={initialProjects}
+            initialSante={initialSante}
             adminFetch={adminFetch}
             onUploadImage={handleImageUpload}
             uploadingImg={uploadingImg}

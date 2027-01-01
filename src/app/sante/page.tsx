@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/page-hero";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { SanteGalleryClient } from "@/components/sante-gallery-client";
 import { ORG, buildWhatsAppUrl } from "@/lib/data";
+import { fetchCrecheAndGreeting } from "@/lib/supabase-server";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Centres de Santé La Persévérance — Olembé (Cité de la Guérison) & Ma'a Jérusalem | AC-VEDES",
@@ -34,7 +38,9 @@ const CARE_SERVICES = [
   },
 ];
 
-export default function SantePage() {
+export default async function SantePage() {
+  const { sante } = await fetchCrecheAndGreeting();
+  const phoneDigits = sante.phone.replace(/[^\d+]/g, "");
   const waSante = buildWhatsAppUrl(
     "Bonjour AC-VEDES, je souhaite un renseignement concernant le Centre de Santé La Persévérance (Olembé / Ma'a Jérusalem)."
   );
@@ -74,17 +80,17 @@ export default function SantePage() {
               </h2>
 
               <p className="text-slate-600 leading-relaxed">
-                Porté par <strong>Mme Nicole Solange TAHANE</strong> (Promotrice) et toute son équipe médicale en partenariat avec <strong>AC-VEDES</strong>, le Centre de Santé La Persévérance d&apos;Olembé à Yaoundé offre au quotidien un accompagnement médical de proximité dans un cadre accueillant et rigoureux.
+                Porté par <strong>{sante.promoter}</strong> et toute son équipe médicale en partenariat avec <strong>AC-VEDES</strong>, le Centre de Santé La Persévérance d&apos;Olembé à Yaoundé offre au quotidien un accompagnement médical de proximité dans un cadre accueillant et rigoureux.
               </p>
 
               <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-2 text-sm text-slate-700 shadow-xs">
                 <p>
-                  <strong className="text-[#072347]">Adresse :</strong> Olembé, Cité de la Guérison — BP 25141 Messa, Yaoundé
+                  <strong className="text-[#072347]">Adresse :</strong> {sante.address}
                 </p>
                 <p>
                   <strong className="text-[#072347]">Téléphone direct CSP :</strong>{" "}
-                  <a href="tel:+237677574471" className="text-[#0077CC] font-semibold hover:underline">
-                    +237 6 77 57 44 71
+                  <a href={`tel:${phoneDigits}`} className="text-[#0077CC] font-semibold hover:underline">
+                    {sante.phone}
                   </a>
                 </p>
                 <p>
@@ -95,10 +101,10 @@ export default function SantePage() {
 
               <div className="flex flex-wrap gap-3 pt-1">
                 <a
-                  href="tel:+237677574471"
+                  href={`tel:${phoneDigits}`}
                   className="av-btn-primary px-6 py-3.5 rounded-full text-sm font-semibold"
                 >
-                  Appeler le Centre : 677 57 44 71
+                  Appeler le Centre : {sante.phone}
                 </a>
                 <a
                   href={waSante}
@@ -113,22 +119,7 @@ export default function SantePage() {
           </ScrollReveal>
 
           <ScrollReveal delay={100}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white p-2.5 shadow-md">
-                <img
-                  src="/images/centre-sante-perseverance.jpeg"
-                  alt="Centre de Santé La Persévérance d'Olembé — Cité de Guérison"
-                  className="w-full h-72 object-cover rounded-2xl"
-                />
-              </div>
-              <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white p-2.5 shadow-md">
-                <img
-                  src="/images/voeux-2027-sante-perseverance.jpeg"
-                  alt="Mme Nicole Solange TAHANE et l'équipe du Centre de Santé La Persévérance"
-                  className="w-full h-72 object-cover object-top rounded-2xl"
-                />
-              </div>
-            </div>
+            <SanteGalleryClient photos={sante.gallery} />
           </ScrollReveal>
         </div>
       </section>

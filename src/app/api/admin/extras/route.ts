@@ -11,6 +11,7 @@ import type {
   JobOffer,
   PartnerItem,
   ProjectItem,
+  SanteConfig,
 } from "@/lib/extras-types";
 
 export async function PUT(req: Request) {
@@ -34,6 +35,7 @@ export async function PUT(req: Request) {
     jobs?: JobOffer[];
     partners?: PartnerItem[];
     projects?: ProjectItem[];
+    sante?: SanteConfig;
   };
   try {
     body = (await req.json()) as {
@@ -42,6 +44,7 @@ export async function PUT(req: Request) {
       jobs?: JobOffer[];
       partners?: PartnerItem[];
       projects?: ProjectItem[];
+      sante?: SanteConfig;
     };
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400, headers: noStore });
@@ -66,6 +69,9 @@ export async function PUT(req: Request) {
   }
   if (Array.isArray(body.projects)) {
     updatePayload.projects_config = body.projects;
+  }
+  if (body.sante) {
+    updatePayload.sante_config = body.sante;
   }
 
   const { error } = await sb
@@ -116,6 +122,16 @@ export async function PUT(req: Request) {
     for (const oldProject of existing.projects) {
       if (oldProject.image && !newProjectUrls.has(oldProject.image)) {
         await deleteSupabaseMediaByUrl(sb, oldProject.image);
+      }
+    }
+  }
+
+  // Clean up any removed Supabase Storage gallery photos from Santé
+  if (body.sante) {
+    const newSanteUrls = new Set(body.sante.gallery.map((g) => g.src));
+    for (const oldItem of existing.sante.gallery) {
+      if (!newSanteUrls.has(oldItem.src)) {
+        await deleteSupabaseMediaByUrl(sb, oldItem.src);
       }
     }
   }

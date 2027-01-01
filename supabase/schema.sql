@@ -59,6 +59,7 @@ create table if not exists public.site_settings (
   jobs_config jsonb,
   partners_config jsonb,
   projects_config jsonb,
+  sante_config jsonb,
   updated_at timestamptz not null default now()
 );
 

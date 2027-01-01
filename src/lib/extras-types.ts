@@ -87,6 +87,13 @@ export interface ProjectItem {
   image?: string;
 }
 
+export interface SanteConfig {
+  promoter: string;
+  address: string;
+  phone: string;
+  gallery: CrechePhoto[];
+}
+
 export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
   enabled: true,
   startDate: "2026-12-01",
@@ -383,3 +390,19 @@ export const DEFAULT_PROJECTS_CONFIG: ProjectItem[] = [
     image: "/images/actu-ludotheque-voiture.jpeg",
   },
 ];
+
+export const DEFAULT_SANTE_CONFIG: SanteConfig = {
+  promoter: "Mme Nicole Solange TAHANE (Promotrice)",
+  address: "Olembé, Cité de la Guérison — BP 25141 Messa, Yaoundé",
+  phone: "+237 6 77 57 44 71",
+  gallery: [
+    {
+      src: "/images/centre-sante-perseverance.jpeg",
+      caption: "Centre de Santé La Persévérance d'Olembé — Cité de la Guérison",
+    },
+    {
+      src: "/images/voeux-2027-sante-perseverance.jpeg",
+      caption: "Mme Nicole Solange TAHANE et toute l'équipe du Centre de Santé La Persévérance",
+    },
+  ],
+};

@@ -7,10 +7,12 @@ import {
   DEFAULT_JOBS_CONFIG,
   DEFAULT_PARTNERS_CONFIG,
   DEFAULT_PROJECTS_CONFIG,
+  DEFAULT_SANTE_CONFIG,
   GreetingConfig,
   JobOffer,
   PartnerItem,
   ProjectItem,
+  SanteConfig,
 } from "./extras-types";
 
 export interface SiteSettings {
@@ -185,6 +187,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
   jobs: JobOffer[];
   partners: PartnerItem[];
   projects: ProjectItem[];
+  sante: SanteConfig;
 }> {
   const sb = getSupabasePublic();
   if (!sb) {
@@ -194,12 +197,13 @@ export async function fetchCrecheAndGreeting(): Promise<{
       jobs: DEFAULT_JOBS_CONFIG,
       partners: DEFAULT_PARTNERS_CONFIG,
       projects: DEFAULT_PROJECTS_CONFIG,
+      sante: DEFAULT_SANTE_CONFIG,
     };
   }
   try {
     const { data, error } = await sb
       .from("site_settings")
-      .select("greeting_config, creche_config, jobs_config, partners_config, projects_config")
+      .select("greeting_config, creche_config, jobs_config, partners_config, projects_config, sante_config")
       .eq("id", "main")
       .maybeSingle();
 
@@ -210,6 +214,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
         jobs: DEFAULT_JOBS_CONFIG,
         partners: DEFAULT_PARTNERS_CONFIG,
         projects: DEFAULT_PROJECTS_CONFIG,
+        sante: DEFAULT_SANTE_CONFIG,
       };
     }
 
@@ -238,7 +243,12 @@ export async function fetchCrecheAndGreeting(): Promise<{
         ? (data.projects_config as ProjectItem[])
         : DEFAULT_PROJECTS_CONFIG;
 
-    return { greeting, creche, jobs, partners, projects };
+    const sante =
+      data.sante_config && typeof data.sante_config === "object"
+        ? { ...DEFAULT_SANTE_CONFIG, ...(data.sante_config as Partial<SanteConfig>) }
+        : DEFAULT_SANTE_CONFIG;
+
+    return { greeting, creche, jobs, partners, projects, sante };
   } catch {
     return {
       greeting: DEFAULT_GREETING_CONFIG,
@@ -246,6 +256,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
       jobs: DEFAULT_JOBS_CONFIG,
       partners: DEFAULT_PARTNERS_CONFIG,
       projects: DEFAULT_PROJECTS_CONFIG,
+      sante: DEFAULT_SANTE_CONFIG,
     };
   }
 }

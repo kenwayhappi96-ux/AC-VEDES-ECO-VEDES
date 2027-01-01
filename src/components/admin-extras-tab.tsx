@@ -13,6 +13,7 @@ import type {
   PartnerItem,
   ProjectItem,
   ProjectStatus,
+  SanteConfig,
 } from "@/lib/extras-types";
 import type { AdminConfirmRequest } from "./admin-confirm-modal";
 
@@ -22,6 +23,7 @@ interface AdminExtrasTabProps {
   initialJobs: JobOffer[];
   initialPartners: PartnerItem[];
   initialProjects: ProjectItem[];
+  initialSante: SanteConfig;
   adminFetch: (url: string, init: RequestInit) => Promise<Response>;
   onUploadImage: (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -40,6 +42,7 @@ export function AdminExtrasTab({
   initialJobs,
   initialPartners,
   initialProjects,
+  initialSante,
   adminFetch,
   onUploadImage,
   uploadingImg,
@@ -50,19 +53,23 @@ export function AdminExtrasTab({
   const [jobs, setJobs] = useState<JobOffer[]>(initialJobs);
   const [partners, setPartners] = useState<PartnerItem[]>(initialPartners);
   const [projects, setProjects] = useState<ProjectItem[]>(initialProjects);
+  const [sante, setSante] = useState<SanteConfig>(initialSante);
 
   const [savingGreeting, setSavingGreeting] = useState(false);
   const [savingCreche, setSavingCreche] = useState(false);
   const [savingJobs, setSavingJobs] = useState(false);
   const [savingPartners, setSavingPartners] = useState(false);
   const [savingProjects, setSavingProjects] = useState(false);
+  const [savingSante, setSavingSante] = useState(false);
 
   const [greetingMsg, setGreetingMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [crecheMsg, setCrecheMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [jobsMsg, setJobsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [partnersMsg, setPartnersMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [projectsMsg, setProjectsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [santeMsg, setSanteMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
+  const [newSanteCaption, setNewSanteCaption] = useState("");
 
   async function executeSaveGreeting() {
     setSavingGreeting(true);
@@ -472,6 +479,69 @@ export function AdminExtrasTab({
       confirmLabel: "Oui, supprimer ce projet",
       onConfirm: () => {
         setProjects((prev) => prev.filter((_, i) => i !== index));
+      },
+    });
+  }
+
+  async function executeSaveSante() {
+    setSavingSante(true);
+    setSanteMsg(null);
+    try {
+      const res = await adminFetch("/api/admin/extras", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sante }),
+      });
+      const data = (await res.json()) as { sante?: SanteConfig; error?: string };
+      if (!res.ok || !data.sante) {
+        setSanteMsg({ type: "err", text: data.error ?? "Impossible d'enregistrer." });
+        return;
+      }
+      setSante(data.sante);
+      setSanteMsg({
+        type: "ok",
+        text: "Page Santé La Persévérance (infos & galerie) mise à jour en direct dans Supabase (/sante) !",
+      });
+    } catch {
+      setSanteMsg({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingSante(false);
+    }
+  }
+
+  function saveSante(e: React.FormEvent) {
+    e.preventDefault();
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour de la page Santé ?",
+      description:
+        "Les informations et photos suivantes seront immédiatement publiées sur /sante :",
+      details: [
+        { label: "Promotrice / Responsable", value: sante.promoter },
+        { label: "Téléphone CSP", value: sante.phone },
+        { label: "Adresse", value: sante.address },
+        { label: "Photos galerie", value: `${sante.gallery.length} photo(s)` },
+      ],
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveSante,
+    });
+  }
+
+  function removeSantePhoto(index: number) {
+    const target = sante.gallery[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer cette photo de la page Santé ?",
+      description:
+        "La photo sera retirée de la galerie et effacée de Supabase Storage lors de l'enregistrement.",
+      details: [{ label: "Légende", value: target.caption }],
+      confirmLabel: "Oui, supprimer la photo",
+      onConfirm: () => {
+        setSante((prev) => ({
+          ...prev,
+          gallery: prev.gallery.filter((_, i) => i !== index),
+        }));
       },
     });
   }
@@ -1445,6 +1515,139 @@ export function AdminExtrasTab({
           className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
         >
           {savingProjects ? "Enregistrement..." : "Enregistrer les projets"}
+        </button>
+      </form>
+
+      {/* 6. GESTION DE LA PAGE SANTÉ LA PERSÉVÉRANCE (/sante) */}
+      <form
+        onSubmit={saveSante}
+        className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+      >
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">
+            Page /sante en direct
+          </span>
+          <h2 className="font-display text-2xl font-semibold text-[#072347] mt-0.5">
+            Centre de Santé La Persévérance : infos &amp; galerie photos ({sante.gallery.length})
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Responsable / Promotrice
+            </label>
+            <input
+              type="text"
+              value={sante.promoter}
+              onChange={(e) => setSante({ ...sante, promoter: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Téléphone direct CSP
+            </label>
+            <input
+              type="text"
+              value={sante.phone}
+              onChange={(e) => setSante({ ...sante, phone: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Adresse
+            </label>
+            <input
+              type="text"
+              value={sante.address}
+              onChange={(e) => setSante({ ...sante, address: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FEF2F2]/60 border border-[#DC2626]/20 rounded-2xl p-4">
+          <input
+            type="text"
+            value={newSanteCaption}
+            onChange={(e) => setNewSanteCaption(e.target.value)}
+            placeholder="Légende de la nouvelle photo Santé..."
+            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+          />
+          <input
+            type="file"
+            disabled={uploadingImg}
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) =>
+              void onUploadImage(
+                e,
+                (url) => {
+                  setSante((prev) => ({
+                    ...prev,
+                    gallery: [
+                      ...prev.gallery,
+                      {
+                        src: url,
+                        caption:
+                          newSanteCaption.trim() ||
+                          "Centre de Santé La Persévérance — AC-VEDES",
+                      },
+                    ],
+                  }));
+                  setNewSanteCaption("");
+                  setSanteMsg({
+                    type: "ok",
+                    text: "Photo ajoutée ! Cliquez sur Enregistrer la page Santé pour publier.",
+                  });
+                },
+                (msg) => setSanteMsg({ type: "err", text: msg })
+              )
+            }
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {sante.gallery.map((g, idx) => (
+            <div
+              key={`${g.src}-${idx}`}
+              className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col"
+            >
+              <img src={g.src} alt={g.caption} className="w-full h-28 object-cover object-top" />
+              <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                <p className="text-[11px] text-slate-600 line-clamp-2">{g.caption}</p>
+                <button
+                  type="button"
+                  onClick={() => removeSantePhoto(idx)}
+                  className="self-start text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Supprimer photo
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {santeMsg && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+              santeMsg.type === "ok"
+                ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                : "bg-red-50 border-red-200 text-red-700"
+            }`}
+          >
+            {santeMsg.text}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={savingSante || uploadingImg}
+          className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
+        >
+          {savingSante ? "Enregistrement..." : "Enregistrer la page Santé"}
         </button>
       </form>
     </div>
