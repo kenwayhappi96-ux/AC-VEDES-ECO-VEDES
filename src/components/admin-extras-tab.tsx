@@ -11,6 +11,8 @@ import type {
   JobOffer,
   JobType,
   PartnerItem,
+  ProjectItem,
+  ProjectStatus,
 } from "@/lib/extras-types";
 import type { AdminConfirmRequest } from "./admin-confirm-modal";
 
@@ -19,6 +21,7 @@ interface AdminExtrasTabProps {
   initialCreche: CrecheConfig;
   initialJobs: JobOffer[];
   initialPartners: PartnerItem[];
+  initialProjects: ProjectItem[];
   adminFetch: (url: string, init: RequestInit) => Promise<Response>;
   onUploadImage: (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -36,6 +39,7 @@ export function AdminExtrasTab({
   initialCreche,
   initialJobs,
   initialPartners,
+  initialProjects,
   adminFetch,
   onUploadImage,
   uploadingImg,
@@ -45,16 +49,19 @@ export function AdminExtrasTab({
   const [creche, setCreche] = useState<CrecheConfig>(initialCreche);
   const [jobs, setJobs] = useState<JobOffer[]>(initialJobs);
   const [partners, setPartners] = useState<PartnerItem[]>(initialPartners);
+  const [projects, setProjects] = useState<ProjectItem[]>(initialProjects);
 
   const [savingGreeting, setSavingGreeting] = useState(false);
   const [savingCreche, setSavingCreche] = useState(false);
   const [savingJobs, setSavingJobs] = useState(false);
   const [savingPartners, setSavingPartners] = useState(false);
+  const [savingProjects, setSavingProjects] = useState(false);
 
   const [greetingMsg, setGreetingMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [crecheMsg, setCrecheMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [jobsMsg, setJobsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [partnersMsg, setPartnersMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [projectsMsg, setProjectsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
 
   async function executeSaveGreeting() {
@@ -372,6 +379,92 @@ export function AdminExtrasTab({
       confirmLabel: "Oui, supprimer ce partenaire",
       onConfirm: () => {
         setPartners((prev) => prev.filter((_, i) => i !== index));
+      },
+    });
+  }
+
+  async function executeSaveProjects() {
+    setSavingProjects(true);
+    setProjectsMsg(null);
+    try {
+      const res = await adminFetch("/api/admin/extras", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projects }),
+      });
+      const data = (await res.json()) as { projects?: ProjectItem[]; error?: string };
+      if (!res.ok || !data.projects) {
+        setProjectsMsg({ type: "err", text: data.error ?? "Impossible d'enregistrer." });
+        return;
+      }
+      setProjects(data.projects);
+      setProjectsMsg({
+        type: "ok",
+        text: "Projets (recherche de financement & en cours) enregistrés en direct dans Supabase (/projets) !",
+      });
+    } catch {
+      setProjectsMsg({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingProjects(false);
+    }
+  }
+
+  function saveProjects(e: React.FormEvent) {
+    e.preventDefault();
+    const fundingTotal = projects.filter((p) => p.status === "funding").length;
+    const ongoingTotal = projects.filter((p) => p.status === "ongoing").length;
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour des projets ?",
+      description:
+        "La page /projets sera immédiatement mise à jour en ligne avec :",
+      details: [
+        { label: "Total projets", value: `${projects.length} projet(s)` },
+        { label: "Recherche de financement", value: `${fundingTotal} projet(s)` },
+        { label: "Projets en cours", value: `${ongoingTotal} projet(s)` },
+      ],
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveProjects,
+    });
+  }
+
+  function updateProject(index: number, patch: Partial<ProjectItem>) {
+    setProjects((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  }
+
+  function addProject() {
+    setProjects((prev) => [
+      {
+        id: `projet-${Date.now()}`,
+        title: "Nouveau projet AC-VEDES",
+        status: "funding",
+        category: "Développement local",
+        location: "Logbessou Sodikombo, Douala 5e",
+        summary: "Décrivez l'objectif du projet et son impact pour la communauté...",
+        needs: ["Besoin clé 1", "Besoin clé 2"],
+      },
+      ...prev,
+    ]);
+  }
+
+  function removeProject(index: number) {
+    const target = projects[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer ce projet ?",
+      description:
+        "Ce projet sera retiré de la liste (pensez à cliquer sur Enregistrer les projets pour valider sur le site).",
+      details: [
+        { label: "Projet", value: target.title },
+        {
+          label: "Statut",
+          value: target.status === "funding" ? "Recherche de financement" : "En cours",
+        },
+      ],
+      confirmLabel: "Oui, supprimer ce projet",
+      onConfirm: () => {
+        setProjects((prev) => prev.filter((_, i) => i !== index));
       },
     });
   }
@@ -1092,6 +1185,228 @@ export function AdminExtrasTab({
           className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
         >
           {savingPartners ? "Enregistrement..." : "Enregistrer les partenaires"}
+        </button>
+      </form>
+
+      {/* 5. GESTION DES PROJETS (RECHERCHE DE FINANCEMENT & EN COURS) */}
+      <form
+        onSubmit={saveProjects}
+        className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#EAB308]">
+              Page /projets en direct
+            </span>
+            <h2 className="font-display text-2xl font-semibold text-[#072347] mt-0.5">
+              Projets à financer &amp; Projets en cours ({projects.length})
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={addProject}
+            className="px-4 py-2 rounded-full bg-[#FEF9C3] border border-[#EAB308]/45 text-[#072347] text-xs font-bold hover:bg-[#FACC15] transition-colors cursor-pointer"
+          >
+            + Ajouter un projet
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {projects.map((proj, idx) => (
+            <div
+              key={proj.id}
+              className="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#072347]">
+                  Projet #{idx + 1} ·{" "}
+                  <span
+                    className={
+                      proj.status === "funding" ? "text-[#B45309]" : "text-[#15803D]"
+                    }
+                  >
+                    {proj.status === "funding"
+                      ? "À la recherche de financement"
+                      : "En cours"}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeProject(idx)}
+                  className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Supprimer ce projet
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Titre du projet
+                  </label>
+                  <input
+                    type="text"
+                    value={proj.title}
+                    onChange={(e) => updateProject(idx, { title: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Statut
+                  </label>
+                  <select
+                    value={proj.status}
+                    onChange={(e) =>
+                      updateProject(idx, { status: e.target.value as ProjectStatus })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="funding">À la recherche de financement</option>
+                    <option value="ongoing">Projet en cours</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Catégorie
+                  </label>
+                  <input
+                    type="text"
+                    value={proj.category}
+                    onChange={(e) => updateProject(idx, { category: e.target.value })}
+                    placeholder="Ex. Eau & Santé, Sport..."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Localisation
+                  </label>
+                  <input
+                    type="text"
+                    value={proj.location}
+                    onChange={(e) => updateProject(idx, { location: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Budget estimé (optionnel)
+                  </label>
+                  <input
+                    type="text"
+                    value={proj.budget ?? ""}
+                    onChange={(e) =>
+                      updateProject(idx, { budget: e.target.value.trim() || undefined })
+                    }
+                    placeholder="Ex. 3 500 000 FCFA"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={proj.summary}
+                    onChange={(e) => updateProject(idx, { summary: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Besoins / Détails clés (1 par ligne)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={proj.needs.join("\n")}
+                    onChange={(e) =>
+                      updateProject(idx, {
+                        needs: e.target.value
+                          .split("\n")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-200/80">
+                {proj.image ? (
+                  <img
+                    src={proj.image}
+                    alt={proj.title}
+                    className="w-20 h-14 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                  />
+                ) : (
+                  <span className="px-3 py-2 rounded-xl bg-white border border-dashed border-slate-300 text-[11px] text-slate-500">
+                    Sans photo (bandeau illustré auto)
+                  </span>
+                )}
+                <div className="flex-1 min-w-[200px]">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      Photo du projet (optionnel)
+                    </label>
+                    {proj.image && (
+                      <button
+                        type="button"
+                        onClick={() => updateProject(idx, { image: undefined })}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                      >
+                        Retirer photo
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    disabled={uploadingImg}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) =>
+                      void onUploadImage(
+                        e,
+                        (url) => {
+                          updateProject(idx, { image: url });
+                          setProjectsMsg({
+                            type: "ok",
+                            text: "Photo ajoutée ! Cliquez sur Enregistrer les projets pour publier.",
+                          });
+                        },
+                        (msg) => setProjectsMsg({ type: "err", text: msg })
+                      )
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {projectsMsg && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+              projectsMsg.type === "ok"
+                ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                : "bg-red-50 border-red-200 text-red-700"
+            }`}
+          >
+            {projectsMsg.text}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={savingProjects || uploadingImg}
+          className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
+        >
+          {savingProjects ? "Enregistrement..." : "Enregistrer les projets"}
         </button>
       </form>
     </div>

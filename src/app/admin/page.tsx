@@ -70,6 +70,7 @@ export default async function AdminPage() {
         initialCreche={extras.creche}
         initialJobs={extras.jobs}
         initialPartners={extras.partners}
+        initialProjects={extras.projects}
         dbConnected={isSupabaseConfigured()}
       />
     </div>

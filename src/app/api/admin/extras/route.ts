@@ -10,6 +10,7 @@ import type {
   GreetingConfig,
   JobOffer,
   PartnerItem,
+  ProjectItem,
 } from "@/lib/extras-types";
 
 export async function PUT(req: Request) {
@@ -32,6 +33,7 @@ export async function PUT(req: Request) {
     creche?: CrecheConfig;
     jobs?: JobOffer[];
     partners?: PartnerItem[];
+    projects?: ProjectItem[];
   };
   try {
     body = (await req.json()) as {
@@ -39,6 +41,7 @@ export async function PUT(req: Request) {
       creche?: CrecheConfig;
       jobs?: JobOffer[];
       partners?: PartnerItem[];
+      projects?: ProjectItem[];
     };
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400, headers: noStore });
@@ -60,6 +63,9 @@ export async function PUT(req: Request) {
   }
   if (Array.isArray(body.partners)) {
     updatePayload.partners_config = body.partners;
+  }
+  if (Array.isArray(body.projects)) {
+    updatePayload.projects_config = body.projects;
   }
 
   const { error } = await sb
@@ -100,6 +106,16 @@ export async function PUT(req: Request) {
     for (const oldPartner of existing.partners) {
       if (oldPartner.logo && !newPartnerUrls.has(oldPartner.logo)) {
         await deleteSupabaseMediaByUrl(sb, oldPartner.logo);
+      }
+    }
+  }
+
+  // Clean up any removed Supabase Storage images from Projects
+  if (Array.isArray(body.projects)) {
+    const newProjectUrls = new Set(body.projects.map((p) => p.image).filter(Boolean));
+    for (const oldProject of existing.projects) {
+      if (oldProject.image && !newProjectUrls.has(oldProject.image)) {
+        await deleteSupabaseMediaByUrl(sb, oldProject.image);
       }
     }
   }

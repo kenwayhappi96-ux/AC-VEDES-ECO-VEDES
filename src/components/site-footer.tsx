@@ -108,6 +108,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/projets" className="hover:text-[#FDE047] transition-colors">
+                Projets &amp; Financement
+              </Link>
+            </li>
+            <li>
               <Link href="/actualites" className="hover:text-[#FDE047] transition-colors">
                 Actualités &amp; Publications
               </Link>

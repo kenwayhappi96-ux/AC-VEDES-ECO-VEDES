@@ -27,6 +27,11 @@ export function SiteHeader() {
       desc: lang === "en" ? "Daycare & nursery (3 mo – 6 yrs)" : "Crèche, garderie & halte-garderie",
     },
     {
+      href: "/projets",
+      label: lang === "en" ? "Projects & Funding" : "Nos Projets & Financement",
+      desc: lang === "en" ? "Seeking funding & ongoing projects" : "À financer (forage, sport...) & en cours",
+    },
+    {
       href: "/a-propos#departements",
       label: t.navAllDepts,
       desc: lang === "en" ? "L.I.C Playlibrary, Health, Sports" : "L.I.C JEUX, Santé, Centre sportif",
@@ -34,7 +39,9 @@ export function SiteHeader() {
   ];
 
   const isServiceActive =
-    pathname.startsWith("/services") || pathname.startsWith("/creche");
+    pathname.startsWith("/services") ||
+    pathname.startsWith("/creche") ||
+    pathname.startsWith("/projets");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);

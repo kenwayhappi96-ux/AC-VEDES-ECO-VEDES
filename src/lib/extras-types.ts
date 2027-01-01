@@ -71,6 +71,20 @@ export interface PartnerItem {
   website?: string;
 }
 
+export type ProjectStatus = "funding" | "ongoing";
+
+export interface ProjectItem {
+  id: string;
+  title: string;
+  status: ProjectStatus;
+  category: string;
+  location: string;
+  summary: string;
+  needs: string[];
+  budget?: string;
+  image?: string;
+}
+
 export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
   enabled: true,
   theme: "navy",
@@ -232,13 +246,136 @@ export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
   },
   {
     id: "meu",
-    name: "MEU",
-    role: "Mission des Églises Unies",
+    name: "MEU / VEM",
+    role: "Mission des Églises Unies (Vereinte Evangelische Mission)",
+    logo: "/images/partner-meu.jpeg",
   },
   {
     id: "eec",
     name: "EEC",
     role: "Église Évangélique du Cameroun",
     logo: "/images/partner-eec.jpeg",
+  },
+];
+
+export const DEFAULT_PROJECTS_CONFIG: ProjectItem[] = [
+  {
+    id: "creation-forage-eau",
+    title: "Création d'un forage d'eau potable pour le quartier",
+    status: "funding",
+    category: "Eau & Santé",
+    location: "Logbessou Sodikombo, Douala 5e",
+    summary:
+      "Installer un forage communautaire durable au Centre AC-VEDES pour alimenter la crèche-garderie, le centre sportif et les familles riveraines en eau potable.",
+    needs: [
+      "Forage et pompe immergée",
+      "Château d'eau et réseau de distribution",
+      "Point d'accès public sécurisé pour les ménages",
+    ],
+  },
+  {
+    id: "rehabilitation-centre-multisports",
+    title: "Réhabilitation du Centre Multisports et de Loisirs",
+    status: "funding",
+    category: "Sport & Jeunesse",
+    location: "Logbessou Sodikombo, Douala 5e",
+    summary:
+      "Remise à niveau complète de l'espace sportif qui accueille les jeunes et les tournois communautaires afin de le rendre plus sûr, fonctionnel et accueillant.",
+    needs: [
+      "Remplacement des grilles de clôture",
+      "Réfection du sol et des murs d'enceinte",
+      "Réfection des poteaux, buts (goals) et filets",
+      "Traçage et marquage des disciplines sportives",
+    ],
+  },
+  {
+    id: "plaques-equipement-creche",
+    title: "Plaques d'orientation et équipement de la Crèche Le Ciel Bleu",
+    status: "funding",
+    category: "Petite Enfance",
+    location: "Logbessou Sodikombo, Douala 5e",
+    summary:
+      "Améliorer la visibilité de la crèche-garderie dans le quartier et renforcer le matériel pédagogique et de confort pour l'éveil des tout-petits.",
+    needs: [
+      "Fabrication et pose de plaques d'orientation",
+      "Équipement pédagogique et mobilier adapté",
+      "Jeux d'éveil et aménagement de l'aire de jeu",
+    ],
+    image: "/images/creche-batiment-equipe.jpeg",
+  },
+  {
+    id: "centre-formation-petits-metiers",
+    title: "Création d'un Centre de Formation aux Petits Métiers",
+    status: "funding",
+    category: "Formation & Auto-emploi",
+    location: "Logbessou Sodikombo, Douala 5e",
+    summary:
+      "Offrir aux jeunes avec ou sans diplôme des formations pratiques courtes (pâtisserie, artisanat, services) pour favoriser leur insertion professionnelle et l'auto-emploi.",
+    needs: [
+      "Aménagement des ateliers pratiques",
+      "Matériel de formation (pâtisserie & petits métiers)",
+      "Bourses d'accompagnement pour les jeunes vulnérables",
+    ],
+    image: "/images/emploi-formation-beignets.jpeg",
+  },
+  {
+    id: "equipement-sante-maa-jerusalem",
+    title: "Équipement du Centre de Santé La Persévérance",
+    status: "funding",
+    category: "Santé",
+    location: "Ma'a Jérusalem, Mbam-et-Kim",
+    summary:
+      "Les 10 pièces du centre de santé sont déjà construites. Nous recherchons des partenaires pour l'équiper afin de rapprocher les soins essentiels des villages.",
+    needs: [
+      "Lits d'hospitalisation et matériel de consultation",
+      "Équipements de laboratoire et pharmacie",
+      "Approvisionnement initial en médicaments essentiels",
+    ],
+    image: "/images/centre-sante-perseverance.jpeg",
+  },
+  {
+    id: "ecovedes-precollecte-500-menages",
+    title: "Pré-collecte triée & salubrité urbaine ECO VEDES",
+    status: "ongoing",
+    category: "Environnement",
+    location: "Logbessou & Sodikombo PK13, Douala",
+    summary:
+      "Accompagnement quotidien de 500 ménages (dont 350 contributeurs) par 6 agents volontaires rémunérés équipés de tricycles de tri en 5 flux, en partenariat avec la Ville de Douala.",
+    needs: [
+      "500 ménages accompagnés au quotidien",
+      "6 agents volontaires rémunérés sur le terrain",
+      "Sensibilisation au tri dans les écoles et quartiers",
+    ],
+    image: "/images/collecte-triee-tricycle.jpeg",
+  },
+  {
+    id: "projet-patisserie-auto-emploi",
+    title: "Projet Pâtisserie & Formation 3 mois à l'auto-emploi",
+    status: "ongoing",
+    category: "Formation & Auto-emploi",
+    location: "Centre AC-VEDES, Douala 5e",
+    summary:
+      "Programme actif de formation pratique en 3 mois à la production et vente de beignets et yaourts pour permettre aux jeunes de devenir autonomes.",
+    needs: [
+      "Formation pratique 100 % sur le terrain",
+      "Recrutement actif de producteurs et vendeurs",
+      "Insertion rapide sans condition de diplôme",
+    ],
+    image: "/images/emploi-formation-beignets.jpeg",
+  },
+  {
+    id: "ludotheque-itinerante-lic",
+    title: "Ludothèque Itinérante Cameroun (L.I.C JEUX)",
+    status: "ongoing",
+    category: "Éducation & Jeux",
+    location: "Douala, Bangangté & communes partenaires",
+    summary:
+      "Animations ludiques, lecture, fêtes de Noël et festivals de rue pour des milliers d'enfants dans les écoles, paroisses, familles et mairies.",
+    needs: [
+      "Interventions dans les écoles, paroisses et entreprises",
+      "Partenariat régulier avec la Mairie de Bangangté",
+      "Éveil citoyen et social par le jeu",
+    ],
+    image: "/images/actu-ludotheque-voiture.jpeg",
   },
 ];
