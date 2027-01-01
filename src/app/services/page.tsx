@@ -135,6 +135,65 @@ export default function ServicesPage() {
         </div>
       </section>
 
+      {/* Campagnes citoyennes & Partenariat Ville de Douala */}
+      <section className="py-20 sm:py-24 px-5 sm:px-8 av-section-sky">
+        <div className="max-w-[1200px] mx-auto">
+          <header className="max-w-2xl mx-auto text-center mb-12">
+            <span className="av-eyebrow text-[#0077CC]">Partenariat Ville de Douala &amp; Quartiers</span>
+            <h2 className="mt-4 font-display text-3xl sm:text-4xl font-semibold text-[#072347]">
+              Sensibilisation dans les écoles &amp; pré-collecte à Sodikombo PK13.
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-slate-600">
+              En collaboration avec la <strong>Communauté Urbaine de Douala (CUD)</strong> et <strong>VESA Sodikombo PK13 Bassa</strong>, nous formons les jeunes au tri et accompagnons les ménages pour seulement <strong>2 000 FCFA / mois</strong>.
+            </p>
+          </header>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <article className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col">
+              <img
+                src="/images/ecovedes-ville-douala-tri.jpeg"
+                alt="Campagne AC-VEDES et Ville de Douala — Éduquer les élèves et les jeunes au tri des déchets"
+                className="w-full h-auto rounded-2xl object-contain bg-slate-50"
+              />
+              <div className="mt-4 px-1">
+                <h3 className="font-display text-lg font-semibold text-[#072347]">
+                  Éducation au tri dans les écoles (AC-VEDES × Ville de Douala)
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600">
+                  Ateliers, clubs environnementaux et bons gestes citoyens pour former une génération responsable.
+                </p>
+              </div>
+            </article>
+
+            <article className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+              <img
+                src="/images/ecovedes-precollecte-sodikombo.jpeg"
+                alt="Sensibilisation pré-collecte Sodikombo PK13 Bassa — Contribution 2000 FCFA par mois"
+                className="w-full h-auto rounded-2xl object-contain bg-slate-50"
+              />
+              <div className="mt-4 px-1 space-y-3">
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-[#072347]">
+                    Pré-collecte Sodikombo PK13 Bassa (2 000 FCFA / mois)
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-600">
+                    Rejoignez le mouvement citoyen AC-VEDES &amp; VESA ou soutenez-nous en matériel (gants, brouettes, sacs, bottes, pelles).
+                  </p>
+                </div>
+                <a
+                  href="https://chat.whatsapp.com/F5FazoOqfkhGLyDtL269vm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#15803D] hover:underline"
+                >
+                  Rejoindre le groupe WhatsApp citoyen Sodikombo →
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       {/* Aperçu de la future Application ECO VEDES (Gestion des ordures) */}
       <section className="py-20 sm:py-24 px-5 sm:px-8 bg-[#072347] text-white">
         <div className="max-w-[1100px] mx-auto rounded-3xl bg-white/[0.06] border border-white/15 p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-8 items-center">

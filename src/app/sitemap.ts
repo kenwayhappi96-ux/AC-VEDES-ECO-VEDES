@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/a-propos", changeFrequency: "monthly", priority: 0.9 },
     { path: "/services", changeFrequency: "weekly", priority: 0.95 },
     { path: "/creche", changeFrequency: "weekly", priority: 0.95 },
+    { path: "/rejoindre", changeFrequency: "weekly", priority: 0.9 },
     { path: "/actualites", changeFrequency: "daily", priority: 0.9 },
     { path: "/soutenir", changeFrequency: "monthly", priority: 0.85 },
     { path: "/contact", changeFrequency: "monthly", priority: 0.85 },

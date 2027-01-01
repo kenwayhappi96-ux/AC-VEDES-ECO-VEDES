@@ -1,7 +1,14 @@
 import { ORG } from "./data";
 
+export type GreetingTheme = "navy" | "sky" | "green";
+export type GreetingTitleSize = "md" | "lg" | "xl";
+export type GreetingTextTone = "dark" | "navy" | "emerald";
+
 export interface GreetingConfig {
   enabled: boolean;
+  theme?: GreetingTheme;
+  titleSize?: GreetingTitleSize;
+  textTone?: GreetingTextTone;
   badgeFr: string;
   badgeEn: string;
   titleFr: string;
@@ -39,16 +46,36 @@ export interface CrecheConfig {
   gallery: CrechePhoto[];
 }
 
+export type JobType = "Formation" | "Emploi" | "Stage" | "Bénévolat";
+
+export interface JobOffer {
+  id: string;
+  title: string;
+  type: JobType;
+  location: string;
+  durationOrContract: string;
+  deadline: string;
+  open: boolean;
+  summary: string;
+  highlights: string[];
+  image: string;
+  contactPhone: string;
+  contactEmail: string;
+}
+
 export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
   enabled: true,
+  theme: "navy",
+  titleSize: "lg",
+  textTone: "dark",
   badgeFr: "Message officiel · Vœux 2027",
   badgeEn: "Official Message · 2027 Greetings",
   titleFr: "Merci, et bonne année 2027 !",
   titleEn: "Thank you, and Happy New Year 2027!",
   bodyFr:
-    "Chers membres de l'équipe AC-VEDES, ECO VEDES et Ludothèque itinérante Cameroun, chers partenaires et amis,\n\nAu moment où 2026 se termine, je tiens à vous dire merci, du fond du cœur.\n\nMerci à nos agents d'ECO VEDES, qui font un travail difficile et discret dans les quartiers de Douala. Grâce à vous, des centaines de familles vivent dans un cadre plus propre et plus sain.\n\nMerci aux animateurs et aux volontaires de la Ludothèque itinérante, qui ont fait sourire des milliers d'enfants dans les écoles, les paroisses, les familles et les rues de nos quartiers.\n\nMerci à tous les volontaires et à tous ceux qui, dans l'ombre, portent nos projets : le centre de santé La Persévérance, le centre multisports, la crèche et le forage.\n\nVotre engagement, votre patience et votre bonne humeur sont la vraie force d'AC-VEDES. En 2027, nous continuerons à avancer ensemble, avec encore plus d'unité, de rigueur et de cœur.\n\nJe vous souhaite à chacun, ainsi qu'à vos familles, une année de santé, de paix, de joie et de réussite. Bonne et heureuse année 2027 !",
+    "Chers membres de l'équipe **AC-VEDES**, **ECO VEDES** et **Ludothèque itinérante Cameroun**, chers partenaires et amis,\n\nAu moment où 2026 se termine, je tiens à vous dire merci, du fond du cœur.\n\nMerci à nos agents d'ECO VEDES, qui font un travail difficile et discret dans les quartiers de Douala. Grâce à vous, des centaines de familles vivent dans un cadre plus propre et plus sain.\n\nMerci aux animateurs et aux volontaires de la Ludothèque itinérante, qui ont fait sourire des milliers d'enfants dans les écoles, les paroisses, les familles et les rues de nos quartiers.\n\nMerci à tous les volontaires et à tous ceux qui, dans l'ombre, portent nos projets : le centre de santé La Persévérance, le centre multisports, la crèche et le forage.\n\nVotre engagement, votre patience et votre bonne humeur sont la vraie force d'AC-VEDES. En 2027, nous continuerons à avancer ensemble, avec encore plus d'unité, de rigueur et de cœur.\n\nJe vous souhaite à chacun, ainsi qu'à vos familles, une année de santé, de paix, de joie et de réussite. **Bonne et heureuse année 2027 !**",
   bodyEn:
-    "Dear members of the AC-VEDES, ECO VEDES and Itinerant Playlibrary Cameroon teams, dear partners and friends,\n\nAs 2026 comes to an end, I want to say thank you from the bottom of my heart.\n\nThank you to our ECO VEDES agents, who do difficult and quiet work in the neighborhoods of Douala. Thanks to you, hundreds of families live in a cleaner and healthier environment.\n\nThank you to the facilitators and volunteers of the Itinerant Playlibrary, who have brought smiles to thousands of children in schools, parishes, families and the streets of our neighborhoods.\n\nThank you to all the volunteers, and to everyone who, behind the scenes, carries our projects: the La Persévérance health center, the multisports center, the daycare center and the borehole.\n\nYour commitment, your patience and your good humor are the true strength of AC-VEDES. In 2027, we will keep moving forward together, with even more unity, rigor and heart.\n\nI wish each of you, and your families, a year of health, peace, joy and success. Happy New Year 2027!",
+    "Dear members of the **AC-VEDES**, **ECO VEDES** and **Itinerant Playlibrary Cameroon** teams, dear partners and friends,\n\nAs 2026 comes to an end, I want to say thank you from the bottom of my heart.\n\nThank you to our ECO VEDES agents, who do difficult and quiet work in the neighborhoods of Douala. Thanks to you, hundreds of families live in a cleaner and healthier environment.\n\nThank you to the facilitators and volunteers of the Itinerant Playlibrary, who have brought smiles to thousands of children in schools, parishes, families and the streets of our neighborhoods.\n\nThank you to all the volunteers, and to everyone who, behind the scenes, carries our projects: the La Persévérance health center, the multisports center, the daycare center and the borehole.\n\nYour commitment, your patience and your good humor are the true strength of AC-VEDES. In 2027, we will keep moving forward together, with even more unity, rigor and heart.\n\nI wish each of you, and your families, a year of health, peace, joy and success. **Happy New Year 2027!**",
   signatureName: ORG.presidentName,
   signatureRoleFr: "Président exécutif et chef des projets, AC-VEDES",
   signatureRoleEn: "Executive President and Head of Projects, AC-VEDES",
@@ -118,3 +145,46 @@ export const DEFAULT_CRECHE_CONFIG: CrecheConfig = {
     },
   ],
 };
+
+export const DEFAULT_JOBS_CONFIG: JobOffer[] = [
+  {
+    id: "formation-beignets-3mois",
+    title: "Formation pratique en 3 mois — Production des Beignets & Insertion des Jeunes",
+    type: "Formation",
+    location: "Centre AC-VEDES de Logbessou Sodikombo, Douala 5e",
+    durationOrContract: "3 mois · 100 % pratique",
+    deadline: "Inscriptions ouvertes · Places limitées",
+    open: true,
+    summary:
+      "Jeunes avec ou sans diplôme, vous cherchez un emploi ou une activité rentable ? AC-VEDES vous forme en 3 mois à la production professionnelle de beignets pour devenir patron de vous-même.",
+    highlights: [
+      "Formation pratique à 100 % au Centre AC-VEDES",
+      "Opérationnel et autonome au bout de 3 mois",
+      "Ouvert à tous les jeunes, avec ou sans diplôme",
+      "Accompagnement à l'insertion professionnelle",
+    ],
+    image: "/images/emploi-formation-beignets.jpeg",
+    contactPhone: "+237 6 77 75 00 49",
+    contactEmail: "contact@acvedes.org",
+  },
+  {
+    id: "responsable-centre-sportif",
+    title: "Responsable de Gestion, Vente et Animation — Centre Sportif AC-VEDES",
+    type: "Emploi",
+    location: "Logbessou (après Carrefour Bangou / Gendarmerie Sodikombo), Douala 5e",
+    durationOrContract: "Temps plein · Logement sur place gratuit",
+    deadline: "Candidatures ouvertes / Vivier",
+    open: true,
+    summary:
+      "Le Centre Sportif et de Loisirs AC-VEDES recrute un(e) responsable polyvalent(e) pour gérer l'accueil, la production/vente et l'animation des activités sportives et ludiques pour enfants et jeunes.",
+    highlights: [
+      "Gestion des tickets d'entrée et comptabilité quotidienne",
+      "Production et vente de beignets et yaourts",
+      "Animation de jeux, loisirs et organisation des tournois sportifs",
+      "Avantage inclus : logement sur place gratuit",
+    ],
+    image: "/images/emploi-centre-sportif.jpeg",
+    contactPhone: "+237 6 98 89 96 80",
+    contactEmail: "contact@acvedes.org",
+  },
+];

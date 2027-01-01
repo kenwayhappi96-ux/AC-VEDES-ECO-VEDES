@@ -11,17 +11,30 @@ export function SiteHeader() {
   const { lang, setLang } = useLang();
   const t = UI_TEXT[lang];
   const [open, setOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const NAV_ITEMS = [
-    { href: "/", label: t.navHome },
-    { href: "/a-propos", label: t.navAbout },
-    { href: "/services", label: t.navServices },
-    { href: "/creche", label: t.navCreche },
-    { href: "/actualites", label: t.navNews },
-    { href: "/soutenir", label: t.navSupport },
-    { href: "/contact", label: t.navContact },
+  const SERVICE_SUBITEMS = [
+    {
+      href: "/services",
+      label: t.navServices,
+      desc: lang === "en" ? "Sanitation, cleaning & sorted waste" : "Salubrité, nettoyage & pré-collecte",
+    },
+    {
+      href: "/creche",
+      label: t.navCreche,
+      desc: lang === "en" ? "Daycare & nursery (3 mo – 6 yrs)" : "Crèche, garderie & halte-garderie",
+    },
+    {
+      href: "/a-propos#departements",
+      label: t.navAllDepts,
+      desc: lang === "en" ? "L.I.C Playlibrary, Health, Sports" : "L.I.C JEUX, Santé, Centre sportif",
+    },
   ];
+
+  const isServiceActive =
+    pathname.startsWith("/services") || pathname.startsWith("/creche");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -40,6 +53,27 @@ export function SiteHeader() {
   const waHref = buildWhatsAppUrl(
     "Bonjour AC-VEDES / ECO VEDES, je souhaite un renseignement ou un devis pour vos services."
   );
+
+  function renderNavLink(href: string, label: string) {
+    const active =
+      href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    return (
+      <Link
+        key={href}
+        href={href}
+        className={`relative px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap ${
+          active
+            ? "text-[#FDE047] bg-[#FACC15]/12"
+            : "text-white/85 hover:text-[#FDE047] hover:bg-white/6"
+        }`}
+      >
+        {label}
+        {active && (
+          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#FACC15]" />
+        )}
+      </Link>
+    );
+  }
 
   return (
     <header
@@ -74,26 +108,74 @@ export function SiteHeader() {
 
         {/* Navigation Desktop */}
         <nav className="hidden lg:flex items-center gap-1 justify-self-center" aria-label="Navigation principale">
-          {NAV_ITEMS.map((item) => {
-            const active =
-              item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors ${
-                  active
-                    ? "text-[#FDE047] bg-[#FACC15]/12"
-                    : "text-white/85 hover:text-[#FDE047] hover:bg-white/6"
+          {renderNavLink("/", t.navHome)}
+          {renderNavLink("/a-propos", t.navAbout)}
+
+          {/* Dropdown Services (ECO VEDES, Crèche, Tous les pôles) */}
+          <div
+            className="relative"
+            onMouseEnter={() => setServicesOpen(true)}
+            onMouseLeave={() => setServicesOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setServicesOpen((v) => !v)}
+              aria-expanded={servicesOpen}
+              className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                isServiceActive
+                  ? "text-[#FDE047] bg-[#FACC15]/12"
+                  : "text-white/85 hover:text-[#FDE047] hover:bg-white/6"
+              }`}
+            >
+              {t.navPoles}
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  servicesOpen ? "rotate-180" : ""
                 }`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                {item.label}
-                {active && (
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#FACC15]" />
-                )}
-              </Link>
-            );
-          })}
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              {isServiceActive && (
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#FACC15]" />
+              )}
+            </button>
+
+            {servicesOpen && (
+              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-72 z-50">
+                <div className="rounded-2xl bg-[#072347] border border-[#FACC15]/25 shadow-[0_20px_50px_rgba(4,16,36,0.55)] p-2 space-y-1">
+                  {SERVICE_SUBITEMS.map((sub) => {
+                    const subActive = pathname === sub.href;
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setServicesOpen(false)}
+                        className={`block rounded-xl px-3.5 py-2.5 transition-colors ${
+                          subActive
+                            ? "bg-[#FACC15]/15 text-[#FDE047]"
+                            : "text-white hover:bg-white/8"
+                        }`}
+                      >
+                        <p className="text-sm font-semibold">{sub.label}</p>
+                        <p className="text-[11px] text-slate-300/80 mt-0.5">{sub.desc}</p>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {renderNavLink("/actualites", t.navNews)}
+          {renderNavLink("/rejoindre", t.navJobs)}
+          {renderNavLink("/soutenir", t.navSupport)}
+          {renderNavLink("/contact", t.navContact)}
         </nav>
 
         {/* Actions */}
@@ -181,8 +263,76 @@ export function SiteHeader() {
             aria-label="Navigation mobile"
           >
             <div className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => {
+              {[
+                { href: "/", label: t.navHome },
+                { href: "/a-propos", label: t.navAbout },
+              ].map((item) => {
                 const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={`px-4 py-3.5 rounded-xl text-[15px] font-medium border-b border-white/6 transition-colors ${
+                      active ? "bg-[#FACC15]/15 text-[#FDE047]" : "text-white/90 hover:bg-white/6"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+
+              {/* Accordéon Services mobile */}
+              <div className="border-b border-white/6">
+                <button
+                  type="button"
+                  onClick={() => setMobileServicesOpen((v) => !v)}
+                  className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-[15px] font-medium transition-colors ${
+                    isServiceActive ? "bg-[#FACC15]/15 text-[#FDE047]" : "text-white/90 hover:bg-white/6"
+                  }`}
+                >
+                  <span>{t.navPoles}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      mobileServicesOpen ? "rotate-180" : ""
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                {mobileServicesOpen && (
+                  <div className="pl-4 pb-2 space-y-1">
+                    {SERVICE_SUBITEMS.map((sub) => (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setOpen(false)}
+                        className={`block px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
+                          pathname === sub.href
+                            ? "text-[#FDE047] bg-[#FACC15]/10 font-semibold"
+                            : "text-slate-200/90 hover:bg-white/6"
+                        }`}
+                      >
+                        {sub.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {[
+                { href: "/actualites", label: t.navNews },
+                { href: "/rejoindre", label: t.navJobs },
+                { href: "/soutenir", label: t.navSupport },
+                { href: "/contact", label: t.navContact },
+              ].map((item) => {
+                const active = pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}

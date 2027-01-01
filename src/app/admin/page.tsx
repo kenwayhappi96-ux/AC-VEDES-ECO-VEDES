@@ -57,6 +57,7 @@ export default async function AdminPage() {
         initialProfile={profile}
         initialGreeting={extras.greeting}
         initialCreche={extras.creche}
+        initialJobs={extras.jobs}
         dbConnected={isSupabaseConfigured()}
       />
     </div>

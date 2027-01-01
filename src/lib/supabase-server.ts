@@ -4,7 +4,9 @@ import {
   CrecheConfig,
   DEFAULT_CRECHE_CONFIG,
   DEFAULT_GREETING_CONFIG,
+  DEFAULT_JOBS_CONFIG,
   GreetingConfig,
+  JobOffer,
 } from "./extras-types";
 
 export interface SiteSettings {
@@ -176,18 +178,20 @@ export async function deleteSupabaseMediaByUrl(
 export async function fetchCrecheAndGreeting(): Promise<{
   greeting: GreetingConfig;
   creche: CrecheConfig;
+  jobs: JobOffer[];
 }> {
   const sb = getSupabasePublic();
   if (!sb) {
     return {
       greeting: DEFAULT_GREETING_CONFIG,
       creche: DEFAULT_CRECHE_CONFIG,
+      jobs: DEFAULT_JOBS_CONFIG,
     };
   }
   try {
     const { data, error } = await sb
       .from("site_settings")
-      .select("greeting_config, creche_config")
+      .select("greeting_config, creche_config, jobs_config")
       .eq("id", "main")
       .maybeSingle();
 
@@ -195,6 +199,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
       return {
         greeting: DEFAULT_GREETING_CONFIG,
         creche: DEFAULT_CRECHE_CONFIG,
+        jobs: DEFAULT_JOBS_CONFIG,
       };
     }
 
@@ -208,11 +213,17 @@ export async function fetchCrecheAndGreeting(): Promise<{
         ? { ...DEFAULT_CRECHE_CONFIG, ...(data.creche_config as Partial<CrecheConfig>) }
         : DEFAULT_CRECHE_CONFIG;
 
-    return { greeting, creche };
+    const jobs =
+      Array.isArray(data.jobs_config) && data.jobs_config.length > 0
+        ? (data.jobs_config as JobOffer[])
+        : DEFAULT_JOBS_CONFIG;
+
+    return { greeting, creche, jobs };
   } catch {
     return {
       greeting: DEFAULT_GREETING_CONFIG,
       creche: DEFAULT_CRECHE_CONFIG,
+      jobs: DEFAULT_JOBS_CONFIG,
     };
   }
 }

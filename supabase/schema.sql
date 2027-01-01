@@ -56,6 +56,7 @@ create table if not exists public.site_settings (
   agents_count text not null,
   greeting_config jsonb,
   creche_config jsonb,
+  jobs_config jsonb,
   updated_at timestamptz not null default now()
 );
 

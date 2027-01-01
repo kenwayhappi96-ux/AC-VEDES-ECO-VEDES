@@ -5,11 +5,17 @@ import type {
   CrecheConfig,
   CrecheFormula,
   GreetingConfig,
+  GreetingTextTone,
+  GreetingTheme,
+  GreetingTitleSize,
+  JobOffer,
+  JobType,
 } from "@/lib/extras-types";
 
 interface AdminExtrasTabProps {
   initialGreeting: GreetingConfig;
   initialCreche: CrecheConfig;
+  initialJobs: JobOffer[];
   adminFetch: (url: string, init: RequestInit) => Promise<Response>;
   onUploadImage: (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -19,19 +25,27 @@ interface AdminExtrasTabProps {
   uploadingImg: boolean;
 }
 
+const JOB_TYPES: JobType[] = ["Formation", "Emploi", "Stage", "Bénévolat"];
+
 export function AdminExtrasTab({
   initialGreeting,
   initialCreche,
+  initialJobs,
   adminFetch,
   onUploadImage,
   uploadingImg,
 }: AdminExtrasTabProps) {
   const [greeting, setGreeting] = useState<GreetingConfig>(initialGreeting);
   const [creche, setCreche] = useState<CrecheConfig>(initialCreche);
+  const [jobs, setJobs] = useState<JobOffer[]>(initialJobs);
+
   const [savingGreeting, setSavingGreeting] = useState(false);
   const [savingCreche, setSavingCreche] = useState(false);
+  const [savingJobs, setSavingJobs] = useState(false);
+
   const [greetingMsg, setGreetingMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [crecheMsg, setCrecheMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [jobsMsg, setJobsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
 
   async function saveGreeting(e: React.FormEvent) {
@@ -90,6 +104,33 @@ export function AdminExtrasTab({
     }
   }
 
+  async function saveJobs(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingJobs(true);
+    setJobsMsg(null);
+    try {
+      const res = await adminFetch("/api/admin/extras", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobs }),
+      });
+      const data = (await res.json()) as { jobs?: JobOffer[]; error?: string };
+      if (!res.ok || !data.jobs) {
+        setJobsMsg({ type: "err", text: data.error ?? "Impossible d'enregistrer." });
+        return;
+      }
+      setJobs(data.jobs);
+      setJobsMsg({
+        type: "ok",
+        text: "Offres d'emploi & formations enregistrées en direct dans Supabase (/rejoindre) !",
+      });
+    } catch {
+      setJobsMsg({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingJobs(false);
+    }
+  }
+
   function updateFormula(index: number, patch: Partial<CrecheFormula>) {
     setCreche((prev) => ({
       ...prev,
@@ -126,6 +167,34 @@ export function AdminExtrasTab({
     }));
   }
 
+  function updateJob(index: number, patch: Partial<JobOffer>) {
+    setJobs((prev) => prev.map((j, i) => (i === index ? { ...j, ...patch } : j)));
+  }
+
+  function addJob() {
+    setJobs((prev) => [
+      {
+        id: `offre-${Date.now()}`,
+        title: "Nouvelle offre d'emploi ou formation AC-VEDES",
+        type: "Formation",
+        location: "Centre AC-VEDES — Logbessou Sodikombo, Douala 5e",
+        durationOrContract: "3 mois · Pratique",
+        deadline: "Inscriptions ouvertes",
+        open: true,
+        summary: "Décrivez ici l'opportunité, le public visé et les objectifs...",
+        highlights: ["Point fort 1", "Point fort 2"],
+        image: "/images/emploi-formation-beignets.jpeg",
+        contactPhone: "+237 6 98 89 96 80",
+        contactEmail: "contact@acvedes.org",
+      },
+      ...prev,
+    ]);
+  }
+
+  function removeJob(index: number) {
+    setJobs((prev) => prev.filter((_, i) => i !== index));
+  }
+
   return (
     <div className="space-y-8">
       {/* 1. GESTION DU MESSAGE DE VŒUX / POPUP D'ACCUEIL */}
@@ -152,6 +221,61 @@ export function AdminExtrasTab({
             />
             {greeting.enabled ? "Popup ACTIVÉE sur l'accueil" : "Popup DÉSACTIVÉE"}
           </label>
+        </div>
+
+        {/* Habillage visuel (couleurs & taille du titre) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Couleur du bandeau
+            </label>
+            <select
+              value={greeting.theme ?? "navy"}
+              onChange={(e) =>
+                setGreeting({ ...greeting, theme: e.target.value as GreetingTheme })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+            >
+              <option value="navy">Bleu Marine &amp; Or (AC-VEDES)</option>
+              <option value="sky">Bleu Ciel (Crèche / Institutionnel)</option>
+              <option value="green">Vert Forêt (ECO VEDES)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Taille du titre
+            </label>
+            <select
+              value={greeting.titleSize ?? "lg"}
+              onChange={(e) =>
+                setGreeting({ ...greeting, titleSize: e.target.value as GreetingTitleSize })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+            >
+              <option value="md">Normal</option>
+              <option value="lg">Grand (recommandé)</option>
+              <option value="xl">Très grand</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Couleur du texte
+            </label>
+            <select
+              value={greeting.textTone ?? "dark"}
+              onChange={(e) =>
+                setGreeting({ ...greeting, textTone: e.target.value as GreetingTextTone })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+            >
+              <option value="dark">Ardoise foncé (lisible)</option>
+              <option value="navy">Bleu marine AC-VEDES</option>
+              <option value="emerald">Vert forêt</option>
+            </select>
+          </div>
+          <p className="sm:col-span-3 text-[11px] text-slate-500">
+            Astuce mise en forme : entourez un mot de deux étoiles <code className="px-1 py-0.5 rounded bg-white border border-slate-200">**comme ceci**</code> pour le mettre en <strong>gras</strong> automatiquement.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -215,7 +339,197 @@ export function AdminExtrasTab({
         </button>
       </form>
 
-      {/* 2. GESTION COMPLÈTE DE LA CRÈCHE LE CIEL BLEU */}
+      {/* 2. GESTION DES OFFRES D'EMPLOI & FORMATIONS (/rejoindre) */}
+      <form
+        onSubmit={saveJobs}
+        className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
+              Page /rejoindre en direct
+            </span>
+            <h2 className="font-display text-2xl font-semibold text-[#072347] mt-0.5">
+              Offres d&apos;emploi, Formations &amp; Bénévolat ({jobs.length})
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={addJob}
+            className="px-4 py-2 rounded-full bg-[#DCFCE7] border border-[#16A34A]/30 text-[#15803D] text-xs font-bold hover:bg-[#16A34A] hover:text-white transition-colors cursor-pointer"
+          >
+            + Ajouter une offre / formation
+          </button>
+        </div>
+
+        <div className="space-y-5">
+          {jobs.map((job, idx) => (
+            <div
+              key={job.id}
+              className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold text-[#072347]">Offre #{idx + 1}</span>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={job.open}
+                      onChange={(e) => updateJob(idx, { open: e.target.checked })}
+                      className="w-3.5 h-3.5 accent-[#16A34A]"
+                    />
+                    {job.open ? "Ouverte" : "Clôturée"}
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeJob(idx)}
+                  className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Supprimer cette offre
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Titre</label>
+                  <input
+                    type="text"
+                    value={job.title}
+                    onChange={(e) => updateJob(idx, { title: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
+                  <select
+                    value={job.type}
+                    onChange={(e) => updateJob(idx, { type: e.target.value as JobType })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    {JOB_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Durée / Contrat</label>
+                  <input
+                    type="text"
+                    value={job.durationOrContract}
+                    onChange={(e) => updateJob(idx, { durationOrContract: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Date limite / Statut</label>
+                  <input
+                    type="text"
+                    value={job.deadline}
+                    onChange={(e) => updateJob(idx, { deadline: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Lieu</label>
+                  <input
+                    type="text"
+                    value={job.location}
+                    onChange={(e) => updateJob(idx, { location: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Résumé</label>
+                  <textarea
+                    rows={3}
+                    value={job.summary}
+                    onChange={(e) => updateJob(idx, { summary: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Points clés (1 par ligne)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={job.highlights.join("\n")}
+                    onChange={(e) =>
+                      updateJob(idx, {
+                        highlights: e.target.value
+                          .split("\n")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200/80">
+                <img
+                  src={job.image}
+                  alt={job.title}
+                  className="w-24 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                />
+                <div className="flex-1 min-w-[200px]">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Changer l&apos;affiche (l&apos;ancienne est supprimée automatiquement de Supabase)
+                  </label>
+                  <input
+                    type="file"
+                    disabled={uploadingImg}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) =>
+                      void onUploadImage(
+                        e,
+                        (url) => {
+                          updateJob(idx, { image: url });
+                          setJobsMsg({
+                            type: "ok",
+                            text: "Affiche téléversée ! Cliquez sur Enregistrer les offres pour publier.",
+                          });
+                        },
+                        (msg) => setJobsMsg({ type: "err", text: msg })
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {jobsMsg && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+              jobsMsg.type === "ok"
+                ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                : "bg-red-50 border-red-200 text-red-700"
+            }`}
+          >
+            {jobsMsg.text}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={savingJobs || uploadingImg}
+          className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
+        >
+          {savingJobs ? "Enregistrement..." : "Enregistrer les offres & formations"}
+        </button>
+      </form>
+
+      {/* 3. GESTION COMPLÈTE DE LA CRÈCHE LE CIEL BLEU */}
       <form
         onSubmit={saveCreche}
         className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"

@@ -107,6 +107,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/rejoindre" className="hover:text-[#FDE047] transition-colors">
+                Emplois, Formations &amp; Bénévolat
+              </Link>
+            </li>
+            <li>
               <Link href="/soutenir" className="hover:text-[#FDE047] transition-colors">
                 Soutenir l'association
               </Link>

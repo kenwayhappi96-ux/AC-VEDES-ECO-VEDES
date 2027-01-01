@@ -6,6 +6,41 @@ import { useLang } from "@/lib/i18n";
 
 const DISMISSED_KEY = "acvedes_greeting_dismissed_2027";
 
+const THEME_CLASSES: Record<string, string> = {
+  navy: "from-[#072347] via-[#0B3569] to-[#0E4A7D]",
+  sky: "from-[#0369A1] via-[#0077CC] to-[#0284C7]",
+  green: "from-[#14532D] via-[#15803D] to-[#16A34A]",
+};
+
+const TITLE_SIZE_CLASSES: Record<string, string> = {
+  md: "text-xl sm:text-2xl",
+  lg: "text-2xl sm:text-3xl",
+  xl: "text-3xl sm:text-4xl",
+};
+
+const TEXT_TONE_CLASSES: Record<string, string> = {
+  dark: "text-slate-700",
+  navy: "text-[#072347]",
+  emerald: "text-[#14532D]",
+};
+
+/** Safe inline bold parser: renders **bold** segments without raw HTML injection. */
+function renderFormattedText(text: string) {
+  return text.split("\n").map((line, lineIdx) => (
+    <p key={lineIdx} className={line.trim() === "" ? "h-2.5" : ""}>
+      {line.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+        part.startsWith("**") && part.endsWith("**") ? (
+          <strong key={idx} className="font-bold text-[#072347]">
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          <span key={idx}>{part}</span>
+        )
+      )}
+    </p>
+  ));
+}
+
 export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
   const { lang } = useLang();
   const isEn = lang === "en";
@@ -37,6 +72,9 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
   const title = isEn ? greeting.titleEn : greeting.titleFr;
   const body = isEn ? greeting.bodyEn : greeting.bodyFr;
   const role = isEn ? greeting.signatureRoleEn : greeting.signatureRoleFr;
+  const headerGradient = THEME_CLASSES[greeting.theme ?? "navy"] ?? THEME_CLASSES.navy;
+  const titleSizeClass = TITLE_SIZE_CLASSES[greeting.titleSize ?? "lg"] ?? TITLE_SIZE_CLASSES.lg;
+  const textToneClass = TEXT_TONE_CLASSES[greeting.textTone ?? "dark"] ?? TEXT_TONE_CLASSES.dark;
 
   return (
     <div
@@ -51,7 +89,7 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Bandeau festif habillé aux couleurs AC-VEDES */}
-        <div className="relative bg-gradient-to-br from-[#072347] via-[#0B3569] to-[#0E4A7D] text-white px-6 sm:px-8 pt-6 pb-7 overflow-hidden shrink-0">
+        <div className={`relative bg-gradient-to-br ${headerGradient} text-white px-6 sm:px-8 pt-6 pb-7 overflow-hidden shrink-0`}>
           <div className="av-tri-bar absolute top-0 left-0 right-0 h-1.5" aria-hidden="true" />
           <div
             aria-hidden="true"
@@ -78,7 +116,7 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
               <span className="inline-block px-3 py-0.5 rounded-full bg-[#FACC15]/20 border border-[#FACC15]/45 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#FDE047]">
                 {badge}
               </span>
-              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold text-white leading-tight">
+              <h2 className={`mt-1.5 font-display ${titleSizeClass} font-semibold text-white leading-tight`}>
                 {title}
               </h2>
             </div>
@@ -87,8 +125,8 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
 
         {/* Corps du message scrollable */}
         <div className="p-6 sm:p-8 overflow-y-auto space-y-4 bg-gradient-to-b from-[#FEFCE8]/45 via-white to-white">
-          <div className="text-sm sm:text-[15px] leading-relaxed text-slate-700 whitespace-pre-line">
-            {body}
+          <div className={`text-sm sm:text-[15px] leading-relaxed ${textToneClass} space-y-1.5`}>
+            {renderFormattedText(body)}
           </div>
 
           <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between gap-4">
