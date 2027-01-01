@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!verifyAdminCredentials(email, password)) {
+  if (!(await verifyAdminCredentials(email, password))) {
     return NextResponse.json(
       { error: "Adresse e-mail ou mot de passe incorrect." },
       { status: 401, headers: noStore }

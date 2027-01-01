@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getSupabaseAdmin } from "./supabase-server";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -50,17 +51,91 @@ export function isAdminAuthConfigured(): boolean {
 }
 
 /**
- * Verifies admin credentials against environment variables.
- * TODO(security): Replace env-based single admin with Supabase Auth (scrypt/Argon2 password hashing, RBAC, MFA, and DB-backed session revocation) in v2.
+ * Hashes a password with Node's built-in scrypt + random 16-byte salt.
  */
-export function verifyAdminCredentials(email: string, password: string): boolean {
-  const expectedEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const expectedPassword = process.env.ADMIN_PASSWORD;
-  if (!expectedEmail || !expectedPassword) {
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPasswordHash(password: string, storedHash: string): boolean {
+  const parts = storedHash.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const [, salt, hashHex] = parts;
+  if (!salt || !hashHex) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(hashHex, "hex");
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
     return false;
   }
-  const emailOk = safeEqualString(email.trim().toLowerCase(), expectedEmail);
-  const passwordOk = safeEqualString(password, expectedPassword);
+}
+
+/**
+ * Fetches current admin auth credentials from Supabase (email + optional password_hash),
+ * falling back cleanly to ADMIN_EMAIL / ADMIN_PASSWORD env vars when not yet overridden in DB.
+ */
+async function getEffectiveAdminAuth(): Promise<{
+  email: string | null;
+  passwordHash: string | null;
+  envPassword: string | null;
+}> {
+  const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? null;
+  const envPassword = process.env.ADMIN_PASSWORD ?? null;
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return { email: envEmail, passwordHash: null, envPassword };
+  }
+  try {
+    const { data } = await sb
+      .from("admin_profile")
+      .select("email, password_hash")
+      .eq("id", "main")
+      .maybeSingle();
+
+    const dbEmail =
+      typeof data?.email === "string" && data.email.trim()
+        ? data.email.trim().toLowerCase()
+        : null;
+    const dbHash =
+      typeof data?.password_hash === "string" && data.password_hash.startsWith("scrypt$")
+        ? data.password_hash
+        : null;
+
+    return {
+      email: dbEmail ?? envEmail,
+      passwordHash: dbHash,
+      envPassword,
+    };
+  } catch {
+    return { email: envEmail, passwordHash: null, envPassword };
+  }
+}
+
+export async function verifyCurrentAdminPassword(password: string): Promise<boolean> {
+  if (!password) return false;
+  const auth = await getEffectiveAdminAuth();
+  if (auth.passwordHash) {
+    return verifyPasswordHash(password, auth.passwordHash);
+  }
+  if (!auth.envPassword) return false;
+  return safeEqualString(password, auth.envPassword);
+}
+
+/**
+ * Verifies admin credentials (DB-backed email & scrypt hash when updated in /admin,
+ * with automatic fallback to ADMIN_EMAIL / ADMIN_PASSWORD env vars).
+ */
+export async function verifyAdminCredentials(email: string, password: string): Promise<boolean> {
+  const auth = await getEffectiveAdminAuth();
+  if (!auth.email) return false;
+  const emailOk = safeEqualString(email.trim().toLowerCase(), auth.email);
+  const passwordOk = auth.passwordHash
+    ? verifyPasswordHash(password, auth.passwordHash)
+    : Boolean(auth.envPassword && safeEqualString(password, auth.envPassword));
   return emailOk && passwordOk;
 }
 

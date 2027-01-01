@@ -8,7 +8,9 @@ export interface AdminConfirmRequest {
   description: string;
   details?: Array<{ label: string; value: string }>;
   confirmLabel: string;
-  onConfirm: () => void | Promise<void>;
+  requirePassword?: boolean;
+  passwordLabel?: string;
+  onConfirm: (currentPassword?: string) => void | string | Promise<void | string>;
 }
 
 export function AdminConfirmModal({
@@ -19,19 +21,43 @@ export function AdminConfirmModal({
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!request) return null;
 
   const isDanger = request.variant === "danger";
 
+  function handleCancel() {
+    if (busy) return;
+    setPassword("");
+    setShowPassword(false);
+    setErrorMsg(null);
+    onClose();
+  }
+
   async function handleConfirm() {
     if (!request || busy) return;
+    if (request.requirePassword && !password) {
+      setErrorMsg("Veuillez saisir votre mot de passe actuel pour confirmer.");
+      return;
+    }
     setBusy(true);
+    setErrorMsg(null);
     try {
-      await request.onConfirm();
+      const maybeError = await request.onConfirm(
+        request.requirePassword ? password : undefined
+      );
+      if (typeof maybeError === "string" && maybeError) {
+        setErrorMsg(maybeError);
+        return;
+      }
+      setPassword("");
+      setShowPassword(false);
+      onClose();
     } finally {
       setBusy(false);
-      onClose();
     }
   }
 
@@ -41,9 +67,7 @@ export function AdminConfirmModal({
       aria-modal="true"
       aria-label={request.title}
       className="fixed inset-0 z-50 bg-[#04142b]/80 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={() => {
-        if (!busy) onClose();
-      }}
+      onClick={handleCancel}
     >
       <div
         className="w-full max-w-lg max-h-[88vh] rounded-3xl overflow-hidden bg-white shadow-2xl border border-slate-200 flex flex-col"
@@ -68,6 +92,11 @@ export function AdminConfirmModal({
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
                 <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
               </svg>
+            ) : request.requirePassword ? (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
             ) : (
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 11l3 3L22 4" />
@@ -77,7 +106,11 @@ export function AdminConfirmModal({
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">
-              {isDanger ? "Confirmation de suppression" : "Vérification avant enregistrement"}
+              {isDanger
+                ? "Confirmation de suppression"
+                : request.requirePassword
+                ? "Vérification de sécurité requise"
+                : "Vérification avant enregistrement"}
             </p>
             <h3 className="font-display text-lg sm:text-xl font-semibold leading-snug mt-0.5">
               {request.title}
@@ -99,6 +132,46 @@ export function AdminConfirmModal({
               ))}
             </div>
           )}
+
+          {request.requirePassword && (
+            <div className="rounded-2xl bg-[#FEFCE8] border border-[#EAB308]/40 p-4 space-y-2">
+              <label className="block text-xs font-bold text-[#072347]">
+                {request.passwordLabel ?? "Saisissez votre mot de passe actuel *"}
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  autoFocus
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleConfirm();
+                    }
+                  }}
+                  placeholder="Mot de passe actuel"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-16 text-sm focus:outline-none focus:border-[#0077CC]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#0077CC] cursor-pointer"
+                >
+                  {showPassword ? "Masquer" : "Voir"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700">
+              {errorMsg}
+            </div>
+          )}
         </div>
 
         {/* Boutons d'action */}
@@ -106,7 +179,7 @@ export function AdminConfirmModal({
           <button
             type="button"
             disabled={busy}
-            onClick={onClose}
+            onClick={handleCancel}
             className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
           >
             Annuler
@@ -121,7 +194,7 @@ export function AdminConfirmModal({
                 : "av-btn-primary"
             }`}
           >
-            {busy ? "Traitement..." : request.confirmLabel}
+            {busy ? "Vérification..." : request.confirmLabel}
           </button>
         </div>
       </div>

@@ -79,6 +79,7 @@ create table if not exists public.admin_profile (
   phone text not null,
   avatar_url text not null,
   bio text not null,
+  password_hash text,
   updated_at timestamptz not null default now()
 );
 

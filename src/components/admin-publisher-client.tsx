@@ -130,6 +130,10 @@ export function AdminPublisherClient({
     ...initialProfile,
     email: initialProfile.email || adminEmail,
   });
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [connectedEmail, setConnectedEmail] = useState(adminEmail);
   const [profileStatus, setProfileStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const filteredPosts = useMemo(() => {
@@ -435,28 +439,51 @@ export function AdminPublisherClient({
     });
   }
 
-  async function executeSaveProfile() {
+  async function executeSaveProfile(currentPassword?: string): Promise<string | void> {
     setSavingProfile(true);
     setProfileStatus(null);
     try {
       const res = await adminFetch("/api/admin/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draftProfile),
+        body: JSON.stringify({
+          ...draftProfile,
+          currentPassword: currentPassword ?? "",
+          newPassword: newPassword,
+          confirmPassword: confirmNewPassword,
+        }),
       });
-      const data = (await res.json()) as { profile?: AdminProfile; error?: string };
+      const data = (await res.json()) as {
+        profile?: AdminProfile;
+        emailChanged?: boolean;
+        passwordChanged?: boolean;
+        error?: string;
+      };
       if (!res.ok || !data.profile) {
-        setProfileStatus({
-          type: "err",
-          text: data.error ?? "Impossible d'enregistrer le profil.",
-        });
+        const errText = data.error ?? "Impossible d'enregistrer le profil.";
+        if (currentPassword !== undefined) {
+          return errText;
+        }
+        setProfileStatus({ type: "err", text: errText });
         return;
       }
       setSavedProfile(data.profile);
       setDraftProfile(data.profile);
-      setProfileStatus({ type: "ok", text: "Profil administrateur enregistré dans Supabase !" });
+      if (data.emailChanged) {
+        setConnectedEmail(data.profile.email);
+      }
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setShowNewPwd(false);
+
+      const parts: string[] = ["Profil administrateur enregistré dans Supabase"];
+      if (data.emailChanged) parts.push("nouvelle adresse e-mail de connexion activée");
+      if (data.passwordChanged) parts.push("mot de passe mis à jour (chiffré scrypt)");
+      setProfileStatus({ type: "ok", text: `${parts.join(" · ")} !` });
     } catch {
-      setProfileStatus({ type: "err", text: "Erreur réseau." });
+      const errText = "Erreur réseau.";
+      if (currentPassword !== undefined) return errText;
+      setProfileStatus({ type: "err", text: errText });
     } finally {
       setSavingProfile(false);
     }
@@ -464,22 +491,62 @@ export function AdminPublisherClient({
 
   function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    if (!draftProfile.fullName.trim() || !draftProfile.email.trim()) {
-      setProfileStatus({ type: "err", text: "Le nom complet et l'e-mail sont obligatoires." });
+    setProfileStatus(null);
+    const trimmedEmail = draftProfile.email.trim().toLowerCase();
+    if (!draftProfile.fullName.trim() || !trimmedEmail || !trimmedEmail.includes("@")) {
+      setProfileStatus({ type: "err", text: "Le nom complet et une adresse e-mail valide sont obligatoires." });
       return;
     }
+
+    const emailChanged = trimmedEmail !== (savedProfile.email || connectedEmail).trim().toLowerCase();
+    const passwordChanging = newPassword.length > 0 || confirmNewPassword.length > 0;
+
+    if (passwordChanging) {
+      if (newPassword.length < 8) {
+        setProfileStatus({
+          type: "err",
+          text: "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+        });
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setProfileStatus({
+          type: "err",
+          text: "Les deux mots de passe saisis ne correspondent pas.",
+        });
+        return;
+      }
+    }
+
+    const needsPasswordCheck = emailChanged || passwordChanging;
+    const details = [
+      { label: "Nom complet", value: draftProfile.fullName },
+      { label: "Fonction", value: draftProfile.role },
+      {
+        label: "Adresse e-mail",
+        value: emailChanged ? `${savedProfile.email} → ${trimmedEmail}` : trimmedEmail,
+      },
+      { label: "Téléphone", value: draftProfile.phone },
+    ];
+    if (passwordChanging) {
+      details.push({ label: "Mot de passe", value: "Sera modifié (chiffré en base de données)" });
+    }
+
     setConfirmModal({
       variant: "confirm",
-      title: "Confirmer la modification de votre profil ?",
-      description: "Vérifiez vos informations administrateur avant de valider :",
-      details: [
-        { label: "Nom complet", value: draftProfile.fullName },
-        { label: "Fonction", value: draftProfile.role },
-        { label: "E-mail", value: draftProfile.email },
-        { label: "Téléphone", value: draftProfile.phone },
-      ],
-      confirmLabel: "Confirmer la modification",
-      onConfirm: executeSaveProfile,
+      title: needsPasswordCheck
+        ? "Confirmez avec votre mot de passe actuel"
+        : "Confirmer la modification de votre profil ?",
+      description: needsPasswordCheck
+        ? "Par sécurité, saisissez votre mot de passe actuel pour valider la modification de vos identifiants de connexion :"
+        : "Vérifiez vos informations administrateur avant de valider :",
+      details,
+      requirePassword: needsPasswordCheck,
+      passwordLabel: passwordChanging
+        ? "Ancien mot de passe (actuel) *"
+        : "Mot de passe actuel *",
+      confirmLabel: needsPasswordCheck ? "Valider et sécuriser" : "Confirmer la modification",
+      onConfirm: (pwd) => executeSaveProfile(pwd),
     });
   }
 
@@ -524,7 +591,7 @@ export function AdminPublisherClient({
                 </p>
               </div>
               <p className="text-xs text-slate-300 truncate">
-                {savedProfile.role} • <span className="text-[#FDE047]">{adminEmail}</span>
+                {savedProfile.role} • <span className="text-[#FDE047]">{connectedEmail}</span>
                 {dbConnected ? " • Supabase connecté" : ""}
               </p>
             </div>
@@ -1269,6 +1336,56 @@ export function AdminPublisherClient({
                 />
               </div>
 
+              {/* Bloc changement de mot de passe */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#072347]">
+                      Changer le mot de passe (optionnel)
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Laissez vide si vous ne souhaitez pas le modifier. Votre ancien mot de passe sera demandé à la validation.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPwd((v) => !v)}
+                    className="text-xs font-semibold text-[#0077CC] shrink-0 cursor-pointer"
+                  >
+                    {showNewPwd ? "Masquer" : "Voir"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#072347] mb-1">
+                      Nouveau mot de passe (8 car. min)
+                    </label>
+                    <input
+                      type={showNewPwd ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#072347] mb-1">
+                      Confirmer le nouveau mot de passe
+                    </label>
+                    <input
+                      type={showNewPwd ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0077CC]"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {profileStatus && (
                 <div
                   className={`rounded-xl px-4 py-3 text-xs font-medium border ${
@@ -1298,7 +1415,7 @@ export function AdminPublisherClient({
                 Session protégée &amp; Stockage Cloud
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Identifiant connecté : <strong className="text-white">{adminEmail}</strong>.
+                Identifiant connecté : <strong className="text-white">{connectedEmail}</strong>.
                 Session signée <code className="text-[#FDE047]">HttpOnly</code> + protection anti-CSRF + Row Level Security Supabase.
               </p>
               <div className="rounded-2xl bg-white/8 border border-white/15 p-4 text-xs text-slate-200 space-y-1.5">
