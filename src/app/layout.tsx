@@ -144,7 +144,7 @@ export default function RootLayout({
         />
         <LanguageProvider>
           <SiteHeader />
-          <main id="av-main" className="flex-1">
+          <main id="av-main" className="flex-1 overflow-x-clip">
             {children}
           </main>
           <SiteFooter />

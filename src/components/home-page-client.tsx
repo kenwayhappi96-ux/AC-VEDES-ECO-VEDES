@@ -213,7 +213,7 @@ export function HomePageClient({
   );
 
   return (
-    <div>
+    <div className="overflow-x-clip">
       {/* 1. HERO PLEIN ÉCRAN */}
       <section className="relative min-h-[90svh] flex items-center justify-center pt-32 pb-52 sm:pt-36 sm:pb-60 px-5 sm:px-8 text-center text-white bg-[#072347] overflow-hidden isolate">
         <img
