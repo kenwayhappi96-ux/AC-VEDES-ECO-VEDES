@@ -161,9 +161,9 @@ const MILESTONES: Milestone[] = [
     titleFr: "ECO VEDES (500 ménages) & Insertion des Jeunes",
     titleEn: "ECO VEDES (500 Households) & Youth Training",
     descFr:
-      "Déploiement de la pré-collecte triée en 5 flux avec la Ville de Douala (CUD) et VESA Sodikombo, et lancement du projet Pâtisserie & Formation pratique de 3 mois.",
+      "Déploiement de la pré-collecte triée en 5 flux, formation des pré-collecteurs de Douala avec la RPU et la Communauté Urbaine de Douala (CUD), partenariat VESA Sodikombo, et lancement du projet Pâtisserie & Formation pratique de 3 mois.",
     descEn:
-      "Expansion of 5-stream waste sorting with the City of Douala (CUD) and VESA Sodikombo, plus the 3-month practical pastry & youth self-employment training.",
+      "Expansion of 5-stream waste sorting, training of Douala waste pre-collectors with RPU and the City of Douala (CUD), VESA Sodikombo partnership, plus the 3-month practical pastry & youth self-employment training.",
     tagFr: "Écologie & Auto-emploi",
     tagEn: "Ecology & Self-employment",
     domain: "ecologie",
