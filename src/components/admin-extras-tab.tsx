@@ -11,6 +11,7 @@ import type {
   JobOffer,
   JobType,
 } from "@/lib/extras-types";
+import type { AdminConfirmRequest } from "./admin-confirm-modal";
 
 interface AdminExtrasTabProps {
   initialGreeting: GreetingConfig;
@@ -23,6 +24,7 @@ interface AdminExtrasTabProps {
     onError: (msg: string) => void
   ) => Promise<void>;
   uploadingImg: boolean;
+  requestConfirm: (req: AdminConfirmRequest) => void;
 }
 
 const JOB_TYPES: JobType[] = ["Formation", "Emploi", "Stage", "Bénévolat"];
@@ -34,6 +36,7 @@ export function AdminExtrasTab({
   adminFetch,
   onUploadImage,
   uploadingImg,
+  requestConfirm,
 }: AdminExtrasTabProps) {
   const [greeting, setGreeting] = useState<GreetingConfig>(initialGreeting);
   const [creche, setCreche] = useState<CrecheConfig>(initialCreche);
@@ -48,8 +51,7 @@ export function AdminExtrasTab({
   const [jobsMsg, setJobsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
 
-  async function saveGreeting(e: React.FormEvent) {
-    e.preventDefault();
+  async function executeSaveGreeting() {
     setSavingGreeting(true);
     setGreetingMsg(null);
     try {
@@ -77,8 +79,28 @@ export function AdminExtrasTab({
     }
   }
 
-  async function saveCreche(e: React.FormEvent) {
+  function saveGreeting(e: React.FormEvent) {
     e.preventDefault();
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour du message d'accueil ?",
+      description:
+        "Vérifiez le récapitulatif ci-dessous avant d'appliquer les modifications sur la page d'accueil :",
+      details: [
+        { label: "Affichage", value: greeting.enabled ? "Popup ACTIVÉE" : "Popup DÉSACTIVÉE" },
+        { label: "Titre FR", value: greeting.titleFr },
+        { label: "Titre EN", value: greeting.titleEn },
+        {
+          label: "Style",
+          value: `Bandeau ${greeting.theme ?? "navy"} · Titre ${greeting.titleSize ?? "lg"} · Texte ${greeting.textTone ?? "dark"}`,
+        },
+      ],
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveGreeting,
+    });
+  }
+
+  async function executeSaveCreche() {
     setSavingCreche(true);
     setCrecheMsg(null);
     try {
@@ -104,8 +126,27 @@ export function AdminExtrasTab({
     }
   }
 
-  async function saveJobs(e: React.FormEvent) {
+  function saveCreche(e: React.FormEvent) {
     e.preventDefault();
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour de la page Crèche ?",
+      description:
+        "Les informations ci-dessous seront immédiatement publiées sur /creche :",
+      details: [
+        { label: "Bandeau", value: creche.statusBadge },
+        { label: "Horaires", value: creche.hours },
+        { label: "Inscription", value: creche.registrationFee },
+        { label: "Mensualité", value: creche.monthlyFee },
+        { label: "Formules actives", value: `${creche.formulas.length} formule(s)` },
+        { label: "Photos galerie", value: `${creche.gallery.length} photo(s)` },
+      ],
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveCreche,
+    });
+  }
+
+  async function executeSaveJobs() {
     setSavingJobs(true);
     setJobsMsg(null);
     try {
@@ -131,6 +172,22 @@ export function AdminExtrasTab({
     }
   }
 
+  function saveJobs(e: React.FormEvent) {
+    e.preventDefault();
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour des offres & formations ?",
+      description:
+        "Les offres suivantes seront publiées immédiatement sur la page /rejoindre :",
+      details: jobs.map((j, idx) => ({
+        label: `Offre #${idx + 1} (${j.type})`,
+        value: `${j.title} — ${j.open ? "Ouverte" : "Clôturée"}`,
+      })),
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveJobs,
+    });
+  }
+
   function updateFormula(index: number, patch: Partial<CrecheFormula>) {
     setCreche((prev) => ({
       ...prev,
@@ -154,17 +211,44 @@ export function AdminExtrasTab({
   }
 
   function removeFormula(index: number) {
-    setCreche((prev) => ({
-      ...prev,
-      formulas: prev.formulas.filter((_, i) => i !== index),
-    }));
+    const target = creche.formulas[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer cette formule de la Crèche ?",
+      description:
+        "Cette formule sera retirée de la liste (pensez ensuite à cliquer sur Enregistrer la page Crèche pour valider sur le site).",
+      details: [
+        { label: "Formule", value: target.title },
+        { label: "Badge", value: target.badge },
+      ],
+      confirmLabel: "Oui, supprimer la formule",
+      onConfirm: () => {
+        setCreche((prev) => ({
+          ...prev,
+          formulas: prev.formulas.filter((_, i) => i !== index),
+        }));
+      },
+    });
   }
 
   function removeGalleryPhoto(index: number) {
-    setCreche((prev) => ({
-      ...prev,
-      gallery: prev.gallery.filter((_, i) => i !== index),
-    }));
+    const target = creche.gallery[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer cette photo de la galerie Crèche ?",
+      description:
+        "La photo sera retirée de la galerie et effacée de Supabase Storage lors de l'enregistrement.",
+      details: [{ label: "Légende", value: target.caption }],
+      confirmLabel: "Oui, supprimer la photo",
+      onConfirm: () => {
+        setCreche((prev) => ({
+          ...prev,
+          gallery: prev.gallery.filter((_, i) => i !== index),
+        }));
+      },
+    });
   }
 
   function updateJob(index: number, patch: Partial<JobOffer>) {
@@ -192,7 +276,22 @@ export function AdminExtrasTab({
   }
 
   function removeJob(index: number) {
-    setJobs((prev) => prev.filter((_, i) => i !== index));
+    const target = jobs[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer cette offre d'emploi / formation ?",
+      description:
+        "Cette offre sera retirée de la liste (cliquez ensuite sur Enregistrer les offres pour confirmer la suppression en ligne).",
+      details: [
+        { label: "Titre", value: target.title },
+        { label: "Type", value: target.type },
+      ],
+      confirmLabel: "Oui, supprimer cette offre",
+      onConfirm: () => {
+        setJobs((prev) => prev.filter((_, i) => i !== index));
+      },
+    });
   }
 
   return (

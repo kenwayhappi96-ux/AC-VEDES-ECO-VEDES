@@ -6,6 +6,7 @@ import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
 import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
 import type { CrecheConfig, GreetingConfig, JobOffer } from "@/lib/extras-types";
 import { AdminExtrasTab } from "./admin-extras-tab";
+import { AdminConfirmModal, type AdminConfirmRequest } from "./admin-confirm-modal";
 
 const GALLERY_PRESETS = [
   { label: "Collecte triée (tricycle)", src: "/images/collecte-triee-tricycle.jpeg" },
@@ -115,7 +116,7 @@ export function AdminPublisherClient({
   const [featured, setFeatured] = useState(false);
   const [filterCat, setFilterCat] = useState<"Tous" | NewsCategory>("Tous");
   const [searchQuery, setSearchQuery] = useState("");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmModal, setConfirmModal] = useState<AdminConfirmRequest | null>(null);
   const [postStatus, setPostStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   // --- Onglet Infos Site ---
@@ -190,14 +191,9 @@ export function AdminPublisherClient({
     }
   }
 
-  async function handlePublish(e: React.FormEvent) {
-    e.preventDefault();
+  async function executePublish() {
     const trimmedTitle = title.trim();
     const trimmedContent = content.trim();
-    if (!trimmedTitle || !trimmedContent) {
-      setPostStatus({ type: "err", text: "Le titre et le contenu sont obligatoires." });
-      return;
-    }
 
     setSavingPost(true);
     setPostStatus(null);
@@ -258,6 +254,40 @@ export function AdminPublisherClient({
     } finally {
       setSavingPost(false);
     }
+  }
+
+  function handlePublish(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+    if (!trimmedTitle || !trimmedContent) {
+      setPostStatus({ type: "err", text: "Le titre et le contenu sont obligatoires." });
+      return;
+    }
+
+    setConfirmModal({
+      variant: "confirm",
+      title: editingId
+        ? "Confirmer la modification de cette publication ?"
+        : "Confirmer la publication en ligne ?",
+      description: editingId
+        ? "Vérifiez le récapitulatif ci-dessous avant d'appliquer les modifications sur le site public."
+        : "Cette publication sera immédiatement visible sur le site AC-VEDES.",
+      details: [
+        { label: "Titre", value: trimmedTitle },
+        { label: "Département", value: category },
+        {
+          label: "Résumé",
+          value: (excerpt.trim() || trimmedContent).slice(0, 140),
+        },
+        {
+          label: "Mise en avant",
+          value: featured ? "Oui (Action phare en tête)" : "Standard",
+        },
+      ],
+      confirmLabel: editingId ? "Confirmer la modification" : "Confirmer et publier",
+      onConfirm: executePublish,
+    });
   }
 
   function handleEditPost(post: NewsPost) {
@@ -332,15 +362,29 @@ export function AdminPublisherClient({
       }
       setPosts((prev) => prev.filter((p) => p.id !== id));
       if (editingId === id) resetPostForm();
-      setConfirmDeleteId(null);
       setPostStatus({ type: "ok", text: "Publication supprimée de la base de données." });
     } catch {
       setPostStatus({ type: "err", text: "Erreur réseau lors de la suppression." });
     }
   }
 
-  async function handleSaveSettings(e: React.FormEvent) {
-    e.preventDefault();
+  function requestDeletePost(post: NewsPost) {
+    setConfirmModal({
+      variant: "danger",
+      title: "Supprimer définitivement cette publication ?",
+      description:
+        "Attention : cette action est irréversible. La publication et sa photo téléversée (le cas échéant) seront définitivement retirées du site.",
+      details: [
+        { label: "Titre", value: post.title },
+        { label: "Département", value: post.category },
+        { label: "Date", value: formatDateFr(post.date) },
+      ],
+      confirmLabel: "Oui, supprimer définitivement",
+      onConfirm: () => handleDeletePost(post.id),
+    });
+  }
+
+  async function executeSaveSettings() {
     setSavingSettings(true);
     setSettingsStatus(null);
     try {
@@ -370,12 +414,26 @@ export function AdminPublisherClient({
     }
   }
 
-  async function handleSaveProfile(e: React.FormEvent) {
+  function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
-    if (!draftProfile.fullName.trim() || !draftProfile.email.trim()) {
-      setProfileStatus({ type: "err", text: "Le nom complet et l'e-mail sont obligatoires." });
-      return;
-    }
+    setConfirmModal({
+      variant: "confirm",
+      title: "Confirmer la mise à jour des informations du site ?",
+      description: "Les informations suivantes seront mises à jour dans Supabase :",
+      details: [
+        { label: "Responsable", value: draftSettings.presidentName },
+        { label: "Tél. ECO VEDES", value: draftSettings.phoneEco },
+        { label: "Tél. Direction / L.I.C", value: draftSettings.phonePresident },
+        { label: "E-mail", value: draftSettings.email },
+        { label: "Code Marchand", value: draftSettings.merchantCode },
+        { label: "Ménages accompagnés", value: `${draftSettings.householdsTotal} (${draftSettings.householdsPaying} payants)` },
+      ],
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSaveSettings,
+    });
+  }
+
+  async function executeSaveProfile() {
     setSavingProfile(true);
     setProfileStatus(null);
     try {
@@ -400,6 +458,27 @@ export function AdminPublisherClient({
     } finally {
       setSavingProfile(false);
     }
+  }
+
+  function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draftProfile.fullName.trim() || !draftProfile.email.trim()) {
+      setProfileStatus({ type: "err", text: "Le nom complet et l'e-mail sont obligatoires." });
+      return;
+    }
+    setConfirmModal({
+      variant: "confirm",
+      title: "Confirmer la modification de votre profil ?",
+      description: "Vérifiez vos informations administrateur avant de valider :",
+      details: [
+        { label: "Nom complet", value: draftProfile.fullName },
+        { label: "Fonction", value: draftProfile.role },
+        { label: "E-mail", value: draftProfile.email },
+        { label: "Téléphone", value: draftProfile.phone },
+      ],
+      confirmLabel: "Confirmer la modification",
+      onConfirm: executeSaveProfile,
+    });
   }
 
   async function handleLogout() {
@@ -865,23 +944,13 @@ export function AdminPublisherClient({
                               >
                                 Modifier
                               </button>
-                              {confirmDeleteId === p.id ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeletePost(p.id)}
-                                  className="text-[11px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full cursor-pointer"
-                                >
-                                  Confirmer
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(p.id)}
-                                  className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
-                                >
-                                  Supprimer
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => requestDeletePost(p)}
+                                className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                              >
+                                Supprimer
+                              </button>
                             </div>
                           </div>
                         </li>
@@ -903,6 +972,7 @@ export function AdminPublisherClient({
             adminFetch={adminFetch}
             onUploadImage={handleImageUpload}
             uploadingImg={uploadingImg}
+            requestConfirm={setConfirmModal}
           />
         )}
 
@@ -1234,6 +1304,7 @@ export function AdminPublisherClient({
           </div>
         )}
       </div>
+      <AdminConfirmModal request={confirmModal} onClose={() => setConfirmModal(null)} />
     </section>
   );
 }
