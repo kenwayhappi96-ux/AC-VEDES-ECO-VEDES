@@ -247,6 +247,7 @@ export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
     id: "afd",
     name: "AFD",
     role: "Agence Française de Développement — Partenaire financier",
+    logo: "/images/partner-afd.svg",
   },
   {
     id: "cielo",
