@@ -643,9 +643,12 @@ export function AdminPublisherClient({
                   <button
                     type="button"
                     onClick={resetPostForm}
-                    className="text-xs font-semibold text-slate-500 hover:text-[#072347] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-50 border border-red-200 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer"
                   >
-                    Annuler la modification
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                    Annuler / Nouvelle publication
                   </button>
                 )}
               </div>
@@ -776,17 +779,28 @@ export function AdminPublisherClient({
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={savingPost || uploadingImg}
-                className="av-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
-              >
-                {savingPost
-                  ? "Enregistrement..."
-                  : editingId
-                  ? "Enregistrer les modifications"
-                  : "Publier maintenant"}
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={savingPost || uploadingImg}
+                  className="av-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {savingPost
+                    ? "Enregistrement..."
+                    : editingId
+                    ? "Enregistrer les modifications"
+                    : "Publier maintenant"}
+                </button>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetPostForm}
+                    className="w-full sm:w-auto px-6 py-3.5 rounded-full text-sm font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-colors cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="space-y-6">
