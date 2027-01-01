@@ -5,7 +5,12 @@ import {
   fetchCrecheAndGreeting,
   getSupabaseAdmin,
 } from "@/lib/supabase-server";
-import type { CrecheConfig, GreetingConfig, JobOffer } from "@/lib/extras-types";
+import type {
+  CrecheConfig,
+  GreetingConfig,
+  JobOffer,
+  PartnerItem,
+} from "@/lib/extras-types";
 
 export async function PUT(req: Request) {
   const noStore = { "Cache-Control": "no-store" };
@@ -22,12 +27,18 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Supabase non configuré." }, { status: 503, headers: noStore });
   }
 
-  let body: { greeting?: GreetingConfig; creche?: CrecheConfig; jobs?: JobOffer[] };
+  let body: {
+    greeting?: GreetingConfig;
+    creche?: CrecheConfig;
+    jobs?: JobOffer[];
+    partners?: PartnerItem[];
+  };
   try {
     body = (await req.json()) as {
       greeting?: GreetingConfig;
       creche?: CrecheConfig;
       jobs?: JobOffer[];
+      partners?: PartnerItem[];
     };
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400, headers: noStore });
@@ -46,6 +57,9 @@ export async function PUT(req: Request) {
   }
   if (Array.isArray(body.jobs)) {
     updatePayload.jobs_config = body.jobs;
+  }
+  if (Array.isArray(body.partners)) {
+    updatePayload.partners_config = body.partners;
   }
 
   const { error } = await sb
@@ -76,6 +90,16 @@ export async function PUT(req: Request) {
     for (const oldJob of existing.jobs) {
       if (!newJobUrls.has(oldJob.image)) {
         await deleteSupabaseMediaByUrl(sb, oldJob.image);
+      }
+    }
+  }
+
+  // Clean up any removed Supabase Storage logos from Partners
+  if (Array.isArray(body.partners)) {
+    const newPartnerUrls = new Set(body.partners.map((p) => p.logo).filter(Boolean));
+    for (const oldPartner of existing.partners) {
+      if (oldPartner.logo && !newPartnerUrls.has(oldPartner.logo)) {
+        await deleteSupabaseMediaByUrl(sb, oldPartner.logo);
       }
     }
   }

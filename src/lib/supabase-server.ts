@@ -5,8 +5,10 @@ import {
   DEFAULT_CRECHE_CONFIG,
   DEFAULT_GREETING_CONFIG,
   DEFAULT_JOBS_CONFIG,
+  DEFAULT_PARTNERS_CONFIG,
   GreetingConfig,
   JobOffer,
+  PartnerItem,
 } from "./extras-types";
 
 export interface SiteSettings {
@@ -179,6 +181,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
   greeting: GreetingConfig;
   creche: CrecheConfig;
   jobs: JobOffer[];
+  partners: PartnerItem[];
 }> {
   const sb = getSupabasePublic();
   if (!sb) {
@@ -186,12 +189,13 @@ export async function fetchCrecheAndGreeting(): Promise<{
       greeting: DEFAULT_GREETING_CONFIG,
       creche: DEFAULT_CRECHE_CONFIG,
       jobs: DEFAULT_JOBS_CONFIG,
+      partners: DEFAULT_PARTNERS_CONFIG,
     };
   }
   try {
     const { data, error } = await sb
       .from("site_settings")
-      .select("greeting_config, creche_config, jobs_config")
+      .select("greeting_config, creche_config, jobs_config, partners_config")
       .eq("id", "main")
       .maybeSingle();
 
@@ -200,6 +204,7 @@ export async function fetchCrecheAndGreeting(): Promise<{
         greeting: DEFAULT_GREETING_CONFIG,
         creche: DEFAULT_CRECHE_CONFIG,
         jobs: DEFAULT_JOBS_CONFIG,
+        partners: DEFAULT_PARTNERS_CONFIG,
       };
     }
 
@@ -218,12 +223,18 @@ export async function fetchCrecheAndGreeting(): Promise<{
         ? (data.jobs_config as JobOffer[])
         : DEFAULT_JOBS_CONFIG;
 
-    return { greeting, creche, jobs };
+    const partners =
+      Array.isArray(data.partners_config) && data.partners_config.length > 0
+        ? (data.partners_config as PartnerItem[])
+        : DEFAULT_PARTNERS_CONFIG;
+
+    return { greeting, creche, jobs, partners };
   } catch {
     return {
       greeting: DEFAULT_GREETING_CONFIG,
       creche: DEFAULT_CRECHE_CONFIG,
       jobs: DEFAULT_JOBS_CONFIG,
+      partners: DEFAULT_PARTNERS_CONFIG,
     };
   }
 }

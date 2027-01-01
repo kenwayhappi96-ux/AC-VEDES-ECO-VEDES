@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { NewsCategory, NewsPost, formatDateFr } from "@/lib/data";
 import type { AdminProfile, SiteSettings } from "@/lib/supabase-server";
-import type { CrecheConfig, GreetingConfig, JobOffer } from "@/lib/extras-types";
+import type { CrecheConfig, GreetingConfig, JobOffer, PartnerItem } from "@/lib/extras-types";
 import { AdminExtrasTab } from "./admin-extras-tab";
 import { AdminConfirmModal, type AdminConfirmRequest } from "./admin-confirm-modal";
 
@@ -83,6 +83,7 @@ export function AdminPublisherClient({
   initialGreeting,
   initialCreche,
   initialJobs,
+  initialPartners,
   dbConnected,
 }: {
   adminEmail: string;
@@ -92,6 +93,7 @@ export function AdminPublisherClient({
   initialGreeting: GreetingConfig;
   initialCreche: CrecheConfig;
   initialJobs: JobOffer[];
+  initialPartners: PartnerItem[];
   dbConnected: boolean;
 }) {
   const [posts, setPosts] = useState<NewsPost[]>(initialPosts);
@@ -582,7 +584,7 @@ export function AdminPublisherClient({
             <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7l3-7z" />
             </svg>
-            Crèche, Emplois &amp; Vœux
+            Crèche, Emplois, Partenaires &amp; Vœux
           </button>
 
           <button
@@ -969,6 +971,7 @@ export function AdminPublisherClient({
             initialGreeting={initialGreeting}
             initialCreche={initialCreche}
             initialJobs={initialJobs}
+            initialPartners={initialPartners}
             adminFetch={adminFetch}
             onUploadImage={handleImageUpload}
             uploadingImg={uploadingImg}

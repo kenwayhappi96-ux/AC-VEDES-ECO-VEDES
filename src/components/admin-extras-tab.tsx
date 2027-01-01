@@ -10,6 +10,7 @@ import type {
   GreetingTitleSize,
   JobOffer,
   JobType,
+  PartnerItem,
 } from "@/lib/extras-types";
 import type { AdminConfirmRequest } from "./admin-confirm-modal";
 
@@ -17,6 +18,7 @@ interface AdminExtrasTabProps {
   initialGreeting: GreetingConfig;
   initialCreche: CrecheConfig;
   initialJobs: JobOffer[];
+  initialPartners: PartnerItem[];
   adminFetch: (url: string, init: RequestInit) => Promise<Response>;
   onUploadImage: (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -33,6 +35,7 @@ export function AdminExtrasTab({
   initialGreeting,
   initialCreche,
   initialJobs,
+  initialPartners,
   adminFetch,
   onUploadImage,
   uploadingImg,
@@ -41,14 +44,17 @@ export function AdminExtrasTab({
   const [greeting, setGreeting] = useState<GreetingConfig>(initialGreeting);
   const [creche, setCreche] = useState<CrecheConfig>(initialCreche);
   const [jobs, setJobs] = useState<JobOffer[]>(initialJobs);
+  const [partners, setPartners] = useState<PartnerItem[]>(initialPartners);
 
   const [savingGreeting, setSavingGreeting] = useState(false);
   const [savingCreche, setSavingCreche] = useState(false);
   const [savingJobs, setSavingJobs] = useState(false);
+  const [savingPartners, setSavingPartners] = useState(false);
 
   const [greetingMsg, setGreetingMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [crecheMsg, setCrecheMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [jobsMsg, setJobsMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [partnersMsg, setPartnersMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
 
   async function executeSaveGreeting() {
@@ -290,6 +296,82 @@ export function AdminExtrasTab({
       confirmLabel: "Oui, supprimer cette offre",
       onConfirm: () => {
         setJobs((prev) => prev.filter((_, i) => i !== index));
+      },
+    });
+  }
+
+  async function executeSavePartners() {
+    setSavingPartners(true);
+    setPartnersMsg(null);
+    try {
+      const res = await adminFetch("/api/admin/extras", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ partners }),
+      });
+      const data = (await res.json()) as { partners?: PartnerItem[]; error?: string };
+      if (!res.ok || !data.partners) {
+        setPartnersMsg({ type: "err", text: data.error ?? "Impossible d'enregistrer." });
+        return;
+      }
+      setPartners(data.partners);
+      setPartnersMsg({
+        type: "ok",
+        text: "Partenaires & logos enregistrés en direct dans Supabase (Accueil & À propos) !",
+      });
+    } catch {
+      setPartnersMsg({ type: "err", text: "Erreur réseau." });
+    } finally {
+      setSavingPartners(false);
+    }
+  }
+
+  function savePartners(e: React.FormEvent) {
+    e.preventDefault();
+    requestConfirm({
+      variant: "confirm",
+      title: "Confirmer la mise à jour des partenaires ?",
+      description:
+        "Les partenaires ci-dessous seront immédiatement affichés sur la page d'accueil et la page À propos :",
+      details: partners.map((p, idx) => ({
+        label: `Partenaire #${idx + 1}`,
+        value: `${p.name} — ${p.logo ? "Avec logo" : "Sans logo"}`,
+      })),
+      confirmLabel: "Confirmer et enregistrer",
+      onConfirm: executeSavePartners,
+    });
+  }
+
+  function updatePartner(index: number, patch: Partial<PartnerItem>) {
+    setPartners((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  }
+
+  function addPartner() {
+    setPartners((prev) => [
+      ...prev,
+      {
+        id: `partenaire-${Date.now()}`,
+        name: "Nouveau Partenaire",
+        role: "Description ou rôle du partenaire",
+      },
+    ]);
+  }
+
+  function removePartner(index: number) {
+    const target = partners[index];
+    if (!target) return;
+    requestConfirm({
+      variant: "danger",
+      title: "Supprimer ce partenaire ?",
+      description:
+        "Ce partenaire et son logo téléversé (le cas échéant) seront retirés du site lors de l'enregistrement.",
+      details: [
+        { label: "Nom", value: target.name },
+        { label: "Rôle", value: target.role },
+      ],
+      confirmLabel: "Oui, supprimer ce partenaire",
+      onConfirm: () => {
+        setPartners((prev) => prev.filter((_, i) => i !== index));
       },
     });
   }
@@ -868,6 +950,148 @@ export function AdminExtrasTab({
           className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
         >
           {savingCreche ? "Enregistrement..." : "Enregistrer la page Crèche"}
+        </button>
+      </form>
+
+      {/* 4. GESTION DES PARTENAIRES & LOGOS (ACCUEIL & À PROPOS) */}
+      <form
+        onSubmit={savePartners}
+        className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0077CC]">
+              Accueil &amp; Page À propos en direct
+            </span>
+            <h2 className="font-display text-2xl font-semibold text-[#072347] mt-0.5">
+              Partenaires officiels &amp; Logos ({partners.length})
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={addPartner}
+            className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#0077CC]/30 text-[#0077CC] text-xs font-bold hover:bg-[#0077CC] hover:text-white transition-colors cursor-pointer"
+          >
+            + Ajouter un partenaire
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {partners.map((partner, idx) => (
+            <div
+              key={partner.id}
+              className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#072347]">
+                  Partenaire #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removePartner(idx)}
+                  className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Supprimer
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                {partner.logo ? (
+                  <img
+                    src={partner.logo}
+                    alt={partner.name}
+                    className="w-16 h-16 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-xl bg-[#072347] text-[#FDE047] flex items-center justify-center font-display text-xs font-bold shrink-0">
+                    {partner.name.slice(0, 5)}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <input
+                    type="text"
+                    value={partner.name}
+                    onChange={(e) => updatePartner(idx, { name: e.target.value })}
+                    placeholder="Nom du partenaire (ex. C.I.E.LO)"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+                  />
+                  <input
+                    type="text"
+                    value={partner.role}
+                    onChange={(e) => updatePartner(idx, { role: e.target.value })}
+                    placeholder="Description / Rôle"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <input
+                type="url"
+                value={partner.website ?? ""}
+                onChange={(e) =>
+                  updatePartner(idx, { website: e.target.value.trim() || undefined })
+                }
+                placeholder="Site web (optionnel, ex. https://...)"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+              />
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    Logo du partenaire (JPG, PNG, WebP)
+                  </label>
+                  {partner.logo && (
+                    <button
+                      type="button"
+                      onClick={() => updatePartner(idx, { logo: undefined })}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                    >
+                      Retirer logo
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  disabled={uploadingImg}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) =>
+                    void onUploadImage(
+                      e,
+                      (url) => {
+                        updatePartner(idx, { logo: url });
+                        setPartnersMsg({
+                          type: "ok",
+                          text: `Logo ajouté pour ${partner.name} ! Cliquez sur Enregistrer les partenaires pour publier.`,
+                        });
+                      },
+                      (msg) => setPartnersMsg({ type: "err", text: msg })
+                    )
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[#FEF9C3] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#072347]"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {partnersMsg && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+              partnersMsg.type === "ok"
+                ? "bg-[#DCFCE7] border-[#16A34A]/30 text-[#15803D]"
+                : "bg-red-50 border-red-200 text-red-700"
+            }`}
+          >
+            {partnersMsg.text}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={savingPartners || uploadingImg}
+          className="av-btn-primary px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
+        >
+          {savingPartners ? "Enregistrement..." : "Enregistrer les partenaires"}
         </button>
       </form>
     </div>

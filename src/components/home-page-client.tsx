@@ -6,13 +6,13 @@ import {
   IMPACT_STATS,
   NewsPost,
   ORG,
-  PARTNERS,
   POLES,
   VISIONS,
   buildWhatsAppUrl,
   formatDateFr,
 } from "@/lib/data";
 import type { SiteSettings } from "@/lib/supabase-server";
+import type { PartnerItem } from "@/lib/extras-types";
 import { useLang } from "@/lib/i18n";
 import { ScrollReveal } from "./scroll-reveal";
 
@@ -190,9 +190,11 @@ const STATS_EN = [
 export function HomePageClient({
   initialPosts,
   settings,
+  partners,
 }: {
   initialPosts: NewsPost[];
   settings: SiteSettings;
+  partners: PartnerItem[];
 }) {
   const { lang } = useLang();
   const isEn = lang === "en";
@@ -449,9 +451,9 @@ export function HomePageClient({
                   {isEn ? "Financial partners" : "Partenaires financiers"}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {PARTNERS.financial.map((p) => (
+                  {partners.map((p) => (
                     <span
-                      key={p.name}
+                      key={p.id}
                       className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FDE047]"
                     >
                       {p.name}
@@ -763,6 +765,73 @@ export function HomePageClient({
                 </Link>
               </div>
             </ScrollReveal>
+          </div>
+        </section>
+      )}
+
+      {/* 5b. NOS PARTENAIRES OFFICIELS (LOGOS DYNAMIQUES) */}
+      {partners.length > 0 && (
+        <section className="py-16 sm:py-20 px-5 sm:px-8 av-section-eco border-t border-slate-200/70">
+          <div className="max-w-[1200px] mx-auto">
+            <ScrollReveal>
+              <header className="max-w-2xl mx-auto text-center mb-10 sm:mb-12">
+                <span className="av-eyebrow text-[#16A34A]">
+                  {isEn ? "Our Partners" : "Nos partenaires"}
+                </span>
+                <h2 className="mt-3 font-display text-2xl sm:text-4xl font-semibold text-[#072347]">
+                  {isEn
+                    ? "They trust and support AC-VEDES."
+                    : "Ils font confiance et soutiennent AC-VEDES."}
+                </h2>
+              </header>
+            </ScrollReveal>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {partners.map((partner) => {
+                const cardInner = (
+                  <div className="h-full bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-[#0077CC]/40 transition-all flex flex-col items-center justify-center text-center gap-3">
+                    {partner.logo ? (
+                      <div className="h-20 w-full flex items-center justify-center">
+                        <img
+                          src={partner.logo}
+                          alt={`Logo ${partner.name}`}
+                          loading="lazy"
+                          className="max-h-20 max-w-[180px] w-auto object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#072347] to-[#0077CC] text-[#FDE047] flex items-center justify-center font-display text-lg font-bold tracking-wide shadow-xs">
+                        {partner.name.slice(0, 6)}
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-display text-base font-bold text-[#072347]">
+                        {partner.name}
+                      </p>
+                      <p className="text-[11.5px] text-slate-500 mt-0.5 line-clamp-2 leading-snug">
+                        {partner.role}
+                      </p>
+                    </div>
+                  </div>
+                );
+
+                return partner.website ? (
+                  <a
+                    key={partner.id}
+                    href={partner.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block h-full"
+                  >
+                    {cardInner}
+                  </a>
+                ) : (
+                  <div key={partner.id} className="h-full">
+                    {cardInner}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}

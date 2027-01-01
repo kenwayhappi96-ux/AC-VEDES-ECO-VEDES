@@ -17,7 +17,11 @@ export default async function HomePage() {
   return (
     <>
       <GreetingModal greeting={extras.greeting} />
-      <HomePageClient initialPosts={posts} settings={settings} />
+      <HomePageClient
+        initialPosts={posts}
+        settings={settings}
+        partners={extras.partners}
+      />
     </>
   );
 }

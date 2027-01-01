@@ -63,6 +63,14 @@ export interface JobOffer {
   contactEmail: string;
 }
 
+export interface PartnerItem {
+  id: string;
+  name: string;
+  role: string;
+  logo?: string;
+  website?: string;
+}
+
 export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
   enabled: true,
   theme: "navy",
@@ -206,5 +214,29 @@ export const DEFAULT_JOBS_CONFIG: JobOffer[] = [
     image: "/images/emploi-centre-sportif.jpeg",
     contactPhone: "+237 6 98 89 96 80",
     contactEmail: "contact@acvedes.org",
+  },
+];
+
+export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
+  {
+    id: "cielo",
+    name: "C.I.E.LO",
+    role: "Association humanitaire — Coopération internationale pour les équilibres locaux",
+    logo: "/images/partner-cielo.png",
+  },
+  {
+    id: "afam",
+    name: "AFAM",
+    role: "Association Franco-Africaine de la Moselle",
+  },
+  {
+    id: "meu",
+    name: "MEU",
+    role: "Mission des Églises Unies",
+  },
+  {
+    id: "eec",
+    name: "EEC",
+    role: "Église Évangélique du Cameroun",
   },
 ];

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/a-propos" },
 };
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { fetchCrecheAndGreeting } from "@/lib/supabase-server";
 import {
   IMPACT_STATS,
   ORG,
@@ -17,6 +18,8 @@ import {
   VALUES,
   buildWhatsAppUrl,
 } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 
 function anchorIdForPole(slug: string): string {
   switch (slug) {
@@ -33,7 +36,8 @@ function anchorIdForPole(slug: string): string {
   }
 }
 
-export default function AProposPage() {
+export default async function AProposPage() {
+  const { partners } = await fetchCrecheAndGreeting();
   const waHref = buildWhatsAppUrl(
     "Bonjour AC-VEDES, je souhaite en savoir plus sur votre association, devenir volontaire ou soutenir vos projets."
   );
@@ -249,13 +253,40 @@ export default function AProposPage() {
             </p>
 
             <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {PARTNERS.financial.map((partner) => (
+              {partners.map((partner) => (
                 <div
-                  key={partner.name}
-                  className="rounded-2xl bg-[#FAFAF7] border border-slate-200 p-5"
+                  key={partner.id}
+                  className="rounded-2xl bg-white border border-slate-200 p-5 flex items-center gap-4 shadow-xs"
                 >
-                  <p className="font-display text-xl font-bold text-[#072347]">{partner.name}</p>
-                  <p className="text-xs text-slate-600 mt-1 leading-snug">{partner.role}</p>
+                  {partner.logo ? (
+                    <div className="w-20 h-16 rounded-xl bg-slate-50 border border-slate-100 p-1.5 flex items-center justify-center shrink-0">
+                      <img
+                        src={partner.logo}
+                        alt={`Logo ${partner.name}`}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-14 h-14 rounded-xl bg-[#072347] text-[#FDE047] flex items-center justify-center font-display text-sm font-bold shrink-0">
+                      {partner.name.slice(0, 5)}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-bold text-[#072347] truncate">
+                      {partner.name}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-snug">{partner.role}</p>
+                    {partner.website && (
+                      <a
+                        href={partner.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-1 text-[11px] font-semibold text-[#0077CC] hover:underline"
+                      >
+                        Site web →
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
