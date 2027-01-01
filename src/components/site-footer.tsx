@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ORG, buildWhatsAppUrl } from "@/lib/data";
 import { UI_TEXT, useLang } from "@/lib/i18n";
@@ -45,9 +46,14 @@ function FooterColumn({
 }
 
 export function SiteFooter() {
+  const pathname = usePathname();
   const { lang } = useLang();
   const t = UI_TEXT[lang];
   const waHref = buildWhatsAppUrl("Bonjour AC-VEDES / ECO VEDES, je vous contacte depuis votre site web.");
+
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
 
   return (
     <footer className="relative bg-gradient-to-b from-[#072347] to-[#04142b] text-slate-300 pt-16 sm:pt-20 overflow-hidden">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/page-hero";
+import Link from "next/link";
 import { AdminPublisherClient } from "@/components/admin-publisher-client";
 import { AdminLoginClient } from "@/components/admin-login-client";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -23,13 +23,29 @@ export default async function AdminPage() {
 
   if (!session) {
     return (
-      <div>
-        <PageHero
-          kicker="Administration AC-VEDES"
-          title="Espace réservé aux administrateurs."
-          subtitle="Seule l'équipe habilitée d'AC-VEDES peut se connecter pour publier des actualités sur le site."
-          breadcrumb="Administration"
-        />
+      <div className="min-h-screen bg-[#FAFAF7]">
+        <div className="bg-[#072347] text-white border-b border-[#FACC15]/25">
+          <div className="av-tri-bar h-[2.5px] w-full" aria-hidden="true" />
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/logo-acvedes.png"
+                alt="Logo AC-VEDES"
+                className="w-8 h-8 object-contain"
+              />
+              <span className="font-display text-base sm:text-lg font-bold">
+                AC-<span className="text-[#FACC15]">VEDES</span>{" "}
+                <span className="text-xs font-sans font-normal text-slate-300">· Admin</span>
+              </span>
+            </div>
+            <Link
+              href="/"
+              className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
+            >
+              ← Retour au site
+            </Link>
+          </div>
+        </div>
         <AdminLoginClient />
       </div>
     );
@@ -43,13 +59,8 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <div>
-      <PageHero
-        kicker="Administration AC-VEDES"
-        title="Studio de publication officiel."
-        subtitle="Publiez, modifiez ou supprimez les affiches, campagnes et actualités des 5 départements d'AC-VEDES en temps réel."
-        breadcrumb="Administration"
-      />
+    <div className="min-h-screen bg-[#FAFAF7]">
+      <div className="av-tri-bar h-[3px] w-full" aria-hidden="true" />
       <AdminPublisherClient
         adminEmail={session.email}
         initialPosts={posts}

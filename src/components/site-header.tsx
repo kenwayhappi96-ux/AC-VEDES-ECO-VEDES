@@ -54,6 +54,11 @@ export function SiteHeader() {
     "Bonjour AC-VEDES / ECO VEDES, je souhaite un renseignement ou un devis pour vos services."
   );
 
+  // Masquer la barre publique sur l'espace /admin pour un vrai tableau de bord plein écran sur mobile
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   function renderNavLink(href: string, label: string) {
     const active =
       href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

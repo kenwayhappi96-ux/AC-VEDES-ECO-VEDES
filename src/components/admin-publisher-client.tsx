@@ -412,8 +412,8 @@ export function AdminPublisherClient({
   }
 
   return (
-    <section className="py-10 sm:py-14 px-4 sm:px-8 bg-[#FAFAF7]">
-      <div className="max-w-[1200px] mx-auto space-y-6 sm:space-y-8">
+    <section className="py-4 sm:py-8 px-3 sm:px-6 bg-[#FAFAF7]">
+      <div className="max-w-[1200px] mx-auto space-y-5 sm:space-y-7">
         {/* Alerte si variables Supabase pas encore renseignées */}
         {!dbConnected && (
           <div className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 text-xs sm:text-sm text-amber-900">
