@@ -227,7 +227,8 @@ export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
   {
     id: "afam",
     name: "AFAM",
-    role: "Association Franco-Africaine de la Moselle",
+    role: "Association Franco-Africaine de la Moselle — Solidarité et Partage",
+    logo: "/images/partner-afam.jpeg",
   },
   {
     id: "meu",
@@ -238,5 +239,6 @@ export const DEFAULT_PARTNERS_CONFIG: PartnerItem[] = [
     id: "eec",
     name: "EEC",
     role: "Église Évangélique du Cameroun",
+    logo: "/images/partner-eec.jpeg",
   },
 ];
