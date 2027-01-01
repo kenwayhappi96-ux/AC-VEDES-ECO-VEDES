@@ -46,8 +46,14 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
   const isEn = lang === "en";
   const [open, setOpen] = useState(false);
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const inDateWindow =
+    (!greeting.startDate || todayIso >= greeting.startDate) &&
+    (!greeting.endDate || todayIso <= greeting.endDate);
+  const isActive = greeting.enabled && inDateWindow;
+
   useEffect(() => {
-    if (!greeting.enabled) return;
+    if (!isActive) return;
     try {
       if (window.sessionStorage.getItem(DISMISSED_KEY) === "1") return;
     } catch {
@@ -55,7 +61,7 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
     }
     const timer = window.setTimeout(() => setOpen(true), 650);
     return () => window.clearTimeout(timer);
-  }, [greeting.enabled]);
+  }, [isActive]);
 
   function handleClose() {
     setOpen(false);
@@ -66,7 +72,7 @@ export function GreetingModal({ greeting }: { greeting: GreetingConfig }) {
     }
   }
 
-  if (!open || !greeting.enabled) return null;
+  if (!open || !isActive) return null;
 
   const badge = isEn ? greeting.badgeEn : greeting.badgeFr;
   const title = isEn ? greeting.titleEn : greeting.titleFr;

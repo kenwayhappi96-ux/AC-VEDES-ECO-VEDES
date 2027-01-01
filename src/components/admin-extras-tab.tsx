@@ -101,6 +101,13 @@ export function AdminExtrasTab({
         "Vérifiez le récapitulatif ci-dessous avant d'appliquer les modifications sur la page d'accueil :",
       details: [
         { label: "Affichage", value: greeting.enabled ? "Popup ACTIVÉE" : "Popup DÉSACTIVÉE" },
+        {
+          label: "Période automatique",
+          value:
+            greeting.startDate || greeting.endDate
+              ? `Du ${greeting.startDate || "..."} au ${greeting.endDate || "..."}`
+              : "Toute l'année (sans limite)",
+        },
         { label: "Titre FR", value: greeting.titleFr },
         { label: "Titre EN", value: greeting.titleEn },
         {
@@ -497,8 +504,39 @@ export function AdminExtrasTab({
           </label>
         </div>
 
-        {/* Habillage visuel (couleurs & taille du titre) */}
+        {/* Habillage visuel (couleurs, taille & période automatique) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Date de début (optionnel)
+            </label>
+            <input
+              type="date"
+              value={greeting.startDate ?? ""}
+              onChange={(e) =>
+                setGreeting({ ...greeting, startDate: e.target.value || undefined })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#072347] mb-1">
+              Date de fin automatique (optionnel)
+            </label>
+            <input
+              type="date"
+              value={greeting.endDate ?? ""}
+              onChange={(e) =>
+                setGreeting({ ...greeting, endDate: e.target.value || undefined })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+            />
+          </div>
+          <div className="flex items-end">
+            <p className="text-[11px] text-slate-500 pb-1">
+              Passée la date de fin, le popup se masque automatiquement sans supprimer le texte.
+            </p>
+          </div>
           <div>
             <label className="block text-xs font-semibold text-[#072347] mb-1">
               Couleur du bandeau

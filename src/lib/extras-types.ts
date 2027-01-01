@@ -6,6 +6,8 @@ export type GreetingTextTone = "dark" | "navy" | "emerald";
 
 export interface GreetingConfig {
   enabled: boolean;
+  startDate?: string;
+  endDate?: string;
   theme?: GreetingTheme;
   titleSize?: GreetingTitleSize;
   textTone?: GreetingTextTone;
@@ -87,6 +89,8 @@ export interface ProjectItem {
 
 export const DEFAULT_GREETING_CONFIG: GreetingConfig = {
   enabled: true,
+  startDate: "2026-12-01",
+  endDate: "2027-01-31",
   theme: "navy",
   titleSize: "lg",
   textTone: "dark",
