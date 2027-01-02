@@ -16,6 +16,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://*.supabase.co",
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "connect-src 'self' ws: wss:",
+      "frame-src 'self' https://www.google.com https://maps.google.com",
       "object-src 'none'",
       "base-uri 'self'",
       "frame-ancestors 'none'",

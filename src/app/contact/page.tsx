@@ -90,6 +90,42 @@ export default async function ContactPage({
           </div>
         </div>
       </section>
+
+      {/* Carte interactive Google Maps — Siège AC-VEDES Logbessou Sodikombo */}
+      <section className="py-16 sm:py-20 px-5 sm:px-8 av-section-sun border-t border-slate-200/70">
+        <div className="max-w-[1150px] mx-auto space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="av-eyebrow text-[#0077CC]">Localisation</span>
+              <h2 className="mt-3 font-display text-2xl sm:text-3xl font-semibold text-[#072347]">
+                Nous trouver à Logbessou Sodikombo (Douala 5e).
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Centre AC-VEDES &amp; Centre Sportif — après Carrefour Bangou / Gendarmerie Sodikombo, Douala 5e, Cameroun.
+              </p>
+            </div>
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Logbessou+Sodikombo+Douala+5e+Cameroun"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="av-btn-primary px-6 py-3 rounded-full text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto"
+            >
+              Ouvrir l&apos;itinéraire Google Maps →
+            </a>
+          </div>
+
+          <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white p-2 shadow-lg">
+            <iframe
+              title="Localisation AC-VEDES — Logbessou Sodikombo, Douala 5e, Cameroun"
+              src="https://maps.google.com/maps?q=Logbessou%20Sodikombo%2C%20Douala%2C%20Cameroun&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+              className="w-full h-[340px] sm:h-[420px] rounded-2xl border-0"
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
